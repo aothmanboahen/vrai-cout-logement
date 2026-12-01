@@ -1,0 +1,3 @@
+# Store text files with LF endings so the repo is identical on Windows, macOS
+# and the Linux CI runners (a CRLF Makefile or shell script breaks on Linux).
+* text=auto eol=lf

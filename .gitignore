@@ -1,0 +1,51 @@
+# --- Rule 4: never commit data, databases, models or secrets -----------------
+# Data: raw downloads, intermediate files, the DuckDB warehouse.
+data/
+*.duckdb
+*.duckdb.wal
+*.parquet
+*.csv.gz
+*.osm.pbf
+*.gtfs.zip
+
+# Model artefacts (Phase 6): retrained by the pipeline, published via Releases.
+models/
+*.lgb
+*.joblib
+*.pkl
+
+# Precomputed travel-time matrices (Phase 3).
+commute/output/
+
+# Secrets: API keys live in environment variables / Streamlit secrets.
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# --- Tooling ----------------------------------------------------------------
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# dbt
+transform/target/
+transform/dbt_packages/
+transform/logs/
+logs/
+
+# Dagster local instance storage
+.dagster/
+tmp*/
+
+# Notebooks
+.ipynb_checkpoints/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
