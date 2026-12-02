@@ -50,6 +50,8 @@ Insee's Melodi catalogue (`https://api.insee.fr/melodi/catalog/all`) serves whol
 ### IDFM GTFS: only the next 30 days, so we keep a snapshot
 `https://eu.ftp.opendatasoft.com/stif/GTFS/IDFM-gtfs.zip` is refreshed 3 times a day and covers about 30 days ahead. Old feeds are not archived. Our snapshot was downloaded **2026-12-01 21:36 UTC** (SHA-256 `325fc776…`) and covers 2026-11-28 → 2026-12-30.
 
+**Backup:** the snapshot is attached, with its licence and checksum, to the release [`data-gtfs-idfm-2026-12-01`](https://github.com/aothmanboahen/vrai-cout-logement/releases/tag/data-gtfs-idfm-2026-12-01). To restore it, download `IDFM-gtfs_2026-12-01.zip` and save it as `data/raw/gtfs/IDFM-gtfs.zip`.
+
 The **reference day** for commute times is **Tuesday 2026-12-08**, a normal week before the Zone C Christmas holidays (from 2026-12-19). Check from the snapshot: 144,988 trips on 8 Dec vs 144,498 on 15 Dec (normal) and 126,456 on 22 Dec (holidays, −13%).
 
 ### OpenStreetMap
