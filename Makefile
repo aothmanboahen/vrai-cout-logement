@@ -35,6 +35,7 @@ ingest:
 	$(UV) run python -m ingestion.download_gtfs
 	$(UV) run python -m ingestion.download_osm
 	$(UV) run python -m ingestion.download_dpe
+	$(UV) run python -m ingestion.download_admin_express
 	$(UV) run python -m ingestion.load_raw
 
 transform:

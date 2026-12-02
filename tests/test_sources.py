@@ -6,6 +6,7 @@ import pytest
 import requests
 
 from ingestion import (
+    download_admin_express,
     download_bdnb,
     download_dvf,
     download_georisques,
@@ -23,6 +24,7 @@ SCRIPTS = {
     "bdnb": download_bdnb,
     "gtfs": download_gtfs,
     "osm": download_osm,
+    "admin_express": download_admin_express,
 }
 SOURCES = [src for module in SCRIPTS.values() for src in module.SOURCES]
 

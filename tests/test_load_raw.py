@@ -216,3 +216,19 @@ def test_quoted_comma_far_below_the_sniffer_sample(con, tmp_path) -> None:
         "SELECT adresse_nom_voie, code_commune FROM raw.dvf WHERE id_mutation = '2021-x'"
     ).fetchone()
     assert row == ("RUE ANNE, COMTE DE TOURVILLE", "49007")
+
+
+def test_plain_geojson_loads_with_relative_source_file(con, tmp_path) -> None:
+    from ingestion.load_raw import load_geo_layers
+
+    raw = tmp_path / "raw" / "admin_express"
+    raw.mkdir(parents=True)
+    path = raw / "communes.geojson"
+    _gdf().to_crs("EPSG:4326").to_file(path, driver="GeoJSON")
+
+    counts = load_geo_layers(
+        con, "communes", [(path, None)], raw_dir=tmp_path / "raw", loaded_at=LOADED_AT
+    )
+    assert counts == {"admin_express/communes.geojson": 2}
+    (crs,) = con.execute("SELECT DISTINCT _crs FROM raw.communes").fetchone()
+    assert crs == "EPSG:4326"

@@ -59,11 +59,16 @@ class CsvTable:
 
 @dataclass(frozen=True)
 class GeoTable:
-    """A raw table built from shapefile layers inside zips under data/raw."""
+    """A raw table built from vector files under data/raw.
+
+    `pattern` matches either zips (then `layer_contains` selects the .shp
+    members inside each zip) or plain vector files such as GeoJSON
+    (`layer_contains` is None).
+    """
 
     name: str
-    zip_pattern: str
-    layer_contains: str
+    pattern: str
+    layer_contains: str | None
     comment: str
     bbox: tuple[float, float, float, float] | None = None
 
@@ -135,6 +140,18 @@ GEO_TABLES: tuple[GeoTable, ...] = (
         "_inondable_",
         "Géorisques TRI 2020 flood-prone areas (scenarios 01_01for high, 01_02moy medium, "
         "01_04fai low probability), per IDF département zip; overlapping TRIs repeat.",
+    ),
+    GeoTable(
+        "admin_express_communes",
+        "admin_express/communes_idf_2026.geojson",
+        None,
+        "IGN ADMIN EXPRESS COG 2026 communes, 8 IDF départements (WFS, WGS-84).",
+    ),
+    GeoTable(
+        "admin_express_arrondissements",
+        "admin_express/arrondissements_paris_2026.geojson",
+        None,
+        "IGN ADMIN EXPRESS COG 2026 Paris municipal arrondissements (WFS, WGS-84).",
     ),
 )
 
@@ -278,19 +295,20 @@ def shp_members(zip_path: Path, contains: str) -> list[str]:
 def load_geo_layers(
     con: duckdb.DuckDBPyConnection,
     table: str,
-    layers: Sequence[tuple[Path, str]],
+    layers: Sequence[tuple[Path, str | None]],
     *,
     raw_dir: Path,
     loaded_at: datetime,
     bbox: tuple[float, float, float, float] | None = None,
     comment: str = "",
 ) -> dict[str, int]:
-    """Read shapefile layers inside zips and load them into `raw.<table>`, all VARCHAR.
+    """Read vector layers (zipped shapefiles or plain files) into `raw.<table>`, all VARCHAR.
 
     Args:
         con: Database connection.
         table: Target table name in the raw schema.
-        layers: (zip path, .shp member path inside the zip) pairs.
+        layers: (path, member) pairs: member is the .shp inside a zip, or None
+            when the path is itself a vector file (e.g. GeoJSON).
         raw_dir: Raw data root; `_source_file` is stored relative to it.
         loaded_at: Load timestamp (naive UTC) written to `_loaded_at`.
         bbox: Optional (xmin, ymin, xmax, ymax) in the layer's CRS: only
@@ -298,17 +316,23 @@ def load_geo_layers(
         comment: Table description stored in the DuckDB catalog.
 
     Returns:
-        Row counts per source file (zip!member).
+        Row counts per source file (`zip!member` or the file path).
     """
     _check_identifier(table)
     if not layers:
         raise ValueError(f"no layers to load into {table}")
     frames = []
-    for zip_path, member in layers:
-        gdf = gpd.read_file(f"/vsizip/{Path(zip_path).resolve().as_posix()}/{member}", bbox=bbox)
+    for path, member in layers:
+        resolved = Path(path).resolve()
+        relative = resolved.relative_to(raw_dir.resolve()).as_posix()
+        if member is None:
+            gdf = gpd.read_file(resolved, bbox=bbox)
+            source_file = relative
+        else:
+            gdf = gpd.read_file(f"/vsizip/{resolved.as_posix()}/{member}", bbox=bbox)
+            source_file = f"{relative}!{member}"
         df = geodataframe_to_raw(gdf)
-        relative_zip = Path(zip_path).resolve().relative_to(raw_dir.resolve()).as_posix()
-        df["_source_file"] = f"{relative_zip}!{member}"
+        df["_source_file"] = source_file
         frames.append(df)
     combined = pd.concat(frames, ignore_index=True)
     combined["_loaded_at"] = loaded_at
@@ -381,11 +405,11 @@ def load_all(
             comment=spec.comment,
         )
     for spec in GEO_TABLES:
-        layers = [
-            (z, m)
-            for z in _glob(raw_dir, spec.zip_pattern)
-            for m in shp_members(z, spec.layer_contains)
-        ]
+        files = _glob(raw_dir, spec.pattern)
+        if spec.layer_contains is None:
+            layers: list[tuple[Path, str | None]] = [(f, None) for f in files]
+        else:
+            layers = [(z, m) for z in files for m in shp_members(z, spec.layer_contains)]
         counts[spec.name] = load_geo_layers(
             con,
             spec.name,
