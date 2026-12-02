@@ -13,7 +13,7 @@ Phase 0 — Setup: done. Phase 1 — Ingestion: done (accepted 2026-12-02 when P
 - **`dbt build` green:** 117/117 (models + tests). Docs: 33 models, 377 columns, all described (`dbt docs generate`).
 - **Why rows drop, in one sentence:** DVF has one row per lot or parcel, so we first collapse the 2,410,074 rows into 993,175 transactions, keep the 647,508 ordinary sales of exactly one flat or house, then remove 20,719 with implausible surfaces or price-per-m² outliers, leaving **626,789 sales in `fct_sales`** (`marts.audit_row_funnel`).
 - **DPE match rate: 58.4%** (57.6% exact, 0.8% building-level, 41.6% none → estimated). By sale year: 8.7% (2021), 48.8% (2022), 68.5% (2023), ~74% (2024–2026). 2021 is low by construction: only 2021-method DPEs exist from July 2021 (D32).
-- **Estimator (layer 3), held-out 120,144 DPEs:** accuracy 52.8% (majority baseline 33.6%), within one class 87.7%, F/G recall 18.2% (top-class predictions under-predict F/G: aggregates use `probability_f_or_g`).
+- **Estimator (layer 3), held-out DPEs:** accuracy 52.5% (majority baseline 33.6%), within one class 87.5%, F/G recall 18.6% (top-class predictions under-predict F/G: aggregates use `probability_f_or_g`). Deterministic: two builds give identical predictions (D43).
 - **ONRE gap: −5.8 pp.** Our IDF F/G share 11.6% vs ONRE 17.4% (1 Jan 2025). Raw DPE 12.1%, reweighted 11.7%: reweighting by type × period barely moves it, so the gap is selection *within* strata (which homes get a DPE, and when: the F/G share of new DPEs fell from 23.5% in 2021 to 8.9% in 2024 with the rental bans and the 2024 small-dwelling reform). Our commune F/G shares are therefore probably **underestimates** (open question below).
 
 ### Phase 2 brief (user, 2026-12-02), summarised
@@ -83,6 +83,7 @@ Staging (DVF, Filosofi, COG, housing, DPE, BDNB, Géorisques); `int_sales__resid
 | D40 | 2026-12-02 | Typical kWh/m² per class **measured on IDF DPEs** (median final energy per class × type) | Data-driven instead of a hand-made table. |
 | D41 | 2026-12-02 | Merged-commune codes mapped to today's commune via COG `COMD`/`COMA` parents | Found by a relationships test: 2 DVF sales still coded 93059 (Pierrefitte-sur-Seine, merged into Saint-Denis 93066 on 2025-01-01). |
 | D42 | 2026-12-02 | `.gitignore`: `models/` → `/models/` and `ml/models/`; guard test added | The bare pattern silently hid `transform/models/` (all dbt models) from git and ruff. |
+| D43 | 2026-12-02 | Estimator made **deterministic**: rows sorted before sampling, LightGBM `deterministic=True` | Found in pre-push review: DuckDB returns rows in no guaranteed order, so the same seed could sample different rows and reported accuracy was not exactly reproducible. Verified: two builds, identical predictions. |
 | D21 | 2026-12-01 | Live URL checks are pytest tests marked `network`, excluded from `make test` | `make test` must stay offline and deterministic (CI); `uv run pytest -m network` re-checks sources on demand. |
 
 ## Open questions

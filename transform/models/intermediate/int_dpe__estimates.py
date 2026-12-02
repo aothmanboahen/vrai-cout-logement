@@ -37,7 +37,14 @@ def model(dbt, session):
 
     seed = int(dbt.config.get("seed"))
     rng = np.random.default_rng(seed)
-    frames = dbt.ref("int_dpe__model_frames").df()
+    # Sort before sampling: DuckDB returns rows in no guaranteed order (parallel
+    # writes), so without it the same seed could sample different rows.
+    frames = (
+        dbt.ref("int_dpe__model_frames")
+        .df()
+        .sort_values(["frame", "row_id"], kind="mergesort")
+        .reset_index(drop=True)
+    )
 
     train_all = frames[frames["frame"] == "train"]
     predict = frames[frames["frame"] == "predict"].copy()
@@ -68,6 +75,8 @@ def model(dbt, session):
         num_leaves=63,
         min_child_samples=50,
         random_state=seed,
+        deterministic=True,  # same data + seed -> same model
+        force_row_wise=True,
         verbose=-1,
     )
     classifier.fit(train[FEATURES], y_train, categorical_feature=CATEGORICAL)
