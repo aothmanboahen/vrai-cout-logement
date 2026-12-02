@@ -1,0 +1,14 @@
+-- ONE ROW PER SALE (mutation_id) of an existing home.
+--
+-- The trap this model exists for: in DVF one sale spans several lines (the
+-- flat, its cellar, its parking space, each parcel), and the FULL sale price
+-- is repeated on every line. Summing or averaging lines would multiply prices.
+--
+-- Rules (shared with int_sales__vefa through the one_row_per_sale macro):
+--   * every line of the sale is a 'Vente' (ordinary sale; off-plan VEFA is
+--     modelled separately in int_sales__vefa, decision D33);
+--   * exactly one Appartement or Maison line (Dépendance lines allowed,
+--     land-only lines allowed, no commercial premises);
+--   * price taken once (it is identical on all lines: checked, 1 distinct price);
+--   * surface, rooms and location come from the main dwelling line.
+{{ one_row_per_sale("'Vente'") }}

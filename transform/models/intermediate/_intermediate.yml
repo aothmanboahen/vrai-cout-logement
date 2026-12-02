@@ -1,0 +1,503 @@
+version: 2
+
+x-sale-columns: &sale_columns
+  - name: mutation_id
+    description: DVF transaction id, one row per sale.
+    tests: [unique, not_null]
+  - name: sale_date
+    description: Date of the deed.
+  - name: sale_year
+    description: Year of the deed.
+  - name: price_eur
+    description: Sale price in EUR, taken ONCE (identical on every DVF line of the sale).
+  - name: property_type
+    description: flat | house, from the single dwelling line.
+  - name: surface_m2
+    description: Built surface of the main dwelling in m2.
+  - name: price_per_m2
+    description: price_eur / surface_m2.
+  - name: main_rooms
+    description: Number of main rooms of the dwelling.
+  - name: outbuilding_count
+    description: Number of outbuilding lines (cellars, parking spaces) in the sale.
+  - name: parcel_count
+    description: Number of distinct parcels in the sale.
+  - name: land_surface_m2
+    description: Land surface on the dwelling line, m2.
+  - name: commune_code
+    description: Insee code of the dwelling (Paris arrondissements).
+  - name: department_code
+    description: Département code.
+  - name: parcel_id
+    description: Cadastral parcel of the dwelling line (14 chars).
+  - name: street_number
+    description: House number, leading zeros removed.
+  - name: street_name
+    description: Street name, DGFiP spelling.
+  - name: postcode
+    description: Postcode.
+  - name: longitude
+    description: Parcel centre longitude, WGS-84.
+  - name: latitude
+    description: Parcel centre latitude, WGS-84.
+
+models:
+  - name: int_sales__residential
+    description: >
+      ONE ROW PER SALE of an existing home. All lines 'Vente', exactly one flat
+      or house (outbuildings and land allowed, no commercial premises), price
+      taken once, surface of the main dwelling.
+    columns: *sale_columns
+
+  - name: int_sales__vefa
+    description: Off-plan sales (VEFA), same one-row-per-sale rules; kept out of fct_sales (decision D33).
+    columns: *sale_columns
+
+  - name: int_sales__screened
+    description: Every residential sale with removed_reason (NULL = kept) and the price/m2 bounds of its group.
+    columns:
+      - name: sale_date
+        description: "Date of the deed."
+      - name: sale_year
+        description: "Year of the deed."
+      - name: price_eur
+        description: "Sale price in EUR, taken ONCE (identical on every DVF line of the sale)."
+      - name: property_type
+        description: "flat | house, from the single dwelling line."
+      - name: surface_m2
+        description: "Built surface of the main dwelling in m2."
+      - name: price_per_m2
+        description: "price_eur / surface_m2."
+      - name: main_rooms
+        description: "Number of main rooms of the dwelling."
+      - name: outbuilding_count
+        description: "Number of outbuilding lines (cellars, parking spaces) in the sale."
+      - name: parcel_count
+        description: "Number of distinct parcels in the sale."
+      - name: land_surface_m2
+        description: "Land surface on the dwelling line, m2."
+      - name: commune_code
+        description: "Insee code of the dwelling (Paris arrondissements)."
+      - name: department_code
+        description: "Département code."
+      - name: parcel_id
+        description: "Cadastral parcel of the dwelling line (14 chars)."
+      - name: street_number
+        description: "House number, leading zeros removed."
+      - name: street_name
+        description: "Street name, DGFiP spelling."
+      - name: postcode
+        description: "Postcode."
+      - name: longitude
+        description: "Parcel centre longitude, WGS-84."
+      - name: latitude
+        description: "Parcel centre latitude, WGS-84."
+      - name: mutation_id
+        description: DVF transaction id.
+        tests: [unique, not_null]
+      - name: price_m2_lower_bound
+        description: 1st percentile of price/m2 for the sale's département x year x property type.
+      - name: price_m2_upper_bound
+        description: 99th percentile of price/m2 for the same group.
+      - name: removed_reason
+        description: missing_price_or_surface | surface_out_of_range | price_per_m2_implausible | price_per_m2_outlier | NULL (kept).
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["missing_price_or_surface", "surface_out_of_range", "price_per_m2_implausible", "price_per_m2_outlier"]
+
+  - name: int_sales__cleaned
+    description: Residential sales kept after screening (surface 9-300 m2, price/m2 500-30,000 and within the 1st-99th percentile).
+    columns:
+      - name: sale_date
+        description: "Date of the deed."
+      - name: sale_year
+        description: "Year of the deed."
+      - name: price_eur
+        description: "Sale price in EUR, taken ONCE (identical on every DVF line of the sale)."
+      - name: property_type
+        description: "flat | house, from the single dwelling line."
+      - name: surface_m2
+        description: "Built surface of the main dwelling in m2."
+      - name: price_per_m2
+        description: "price_eur / surface_m2."
+      - name: main_rooms
+        description: "Number of main rooms of the dwelling."
+      - name: outbuilding_count
+        description: "Number of outbuilding lines (cellars, parking spaces) in the sale."
+      - name: parcel_count
+        description: "Number of distinct parcels in the sale."
+      - name: land_surface_m2
+        description: "Land surface on the dwelling line, m2."
+      - name: commune_code
+        description: "Insee code of the dwelling (Paris arrondissements)."
+      - name: department_code
+        description: "Département code."
+      - name: parcel_id
+        description: "Cadastral parcel of the dwelling line (14 chars)."
+      - name: street_number
+        description: "House number, leading zeros removed."
+      - name: street_name
+        description: "Street name, DGFiP spelling."
+      - name: postcode
+        description: "Postcode."
+      - name: longitude
+        description: "Parcel centre longitude, WGS-84."
+      - name: latitude
+        description: "Parcel centre latitude, WGS-84."
+      - name: mutation_id
+        description: DVF transaction id.
+        tests: [unique, not_null]
+      - name: price_m2_lower_bound
+        description: 1st percentile bound of the sale's group.
+      - name: price_m2_upper_bound
+        description: 99th percentile bound of the sale's group.
+
+  - name: audit_sales__removed
+    description: Audit table of removed residential sales, with removed_reason and the values that triggered it.
+    columns:
+      - name: mutation_id
+        description: DVF transaction id.
+        tests: [unique, not_null]
+      - name: removed_reason
+        description: Why the sale was removed (first failing rule).
+        tests: [not_null]
+      - name: sale_date
+        description: Date of the deed.
+      - name: department_code
+        description: Département code.
+      - name: commune_code
+        description: Insee code.
+      - name: property_type
+        description: flat | house.
+      - name: price_eur
+        description: Sale price in EUR.
+      - name: surface_m2
+        description: Built surface in m2.
+      - name: price_per_m2
+        description: Price per m2.
+      - name: price_m2_lower_bound
+        description: 1st percentile bound of the sale's group.
+      - name: price_m2_upper_bound
+        description: 99th percentile bound of the sale's group.
+
+  - name: int_dpe__pool
+    description: >
+      2021-method DPEs (not replaced, class A-G) with their BDNB building:
+      one row per DPE x linked building (a DPE can sit on two buildings).
+    columns:
+      - name: dpe_id
+        description: "ADEME DPE number."
+      - name: dpe_date
+        description: "Date the DPE was made (DATE)."
+      - name: energy_class
+        description: "Energy class A-G."
+      - name: ghg_class
+        description: "Greenhouse-gas class A-G."
+      - name: final_energy_kwh_m2_year
+        description: "Final energy use, 5 uses, kWh per m2 per year (what the household pays for)."
+      - name: primary_energy_kwh_m2_year
+        description: "Primary energy use, 5 uses, kWh per m2 per year (what the class is based on)."
+      - name: dpe_estimated_annual_cost_eur
+        description: "Annual energy cost estimated by the DPE method, EUR."
+      - name: dpe_scope
+        description: "flat | house | building (a whole-building DPE)."
+      - name: living_area_m2
+        description: "Living area of the dwelling in m2."
+      - name: construction_year
+        description: "Construction year when known (59% of DPEs)."
+      - name: dpe_construction_period
+        description: "Construction period label as published by ADEME."
+      - name: construction_period
+        description: "Harmonised period (from the year when known, else from the ADEME label)."
+      - name: main_heating_energy
+        description: "Main heating energy, ADEME label."
+      - name: heating_installation
+        description: "Heating installation type (individual, collective, ...)."
+      - name: commune_code
+        description: "Insee code from the geocoded address; Paris 75056 rebuilt as an arrondissement from the postcode."
+      - name: department_code
+        description: "Département code."
+      - name: address
+        description: "Geocoded (BAN) address."
+      - name: street_number
+        description: "House number parsed from the BAN address."
+      - name: x_l93
+        description: "Address point easting, Lambert-93 (EPSG:2154), metres."
+      - name: y_l93
+        description: "Address point northing, Lambert-93 (EPSG:2154), metres."
+      - name: rnb_id
+        description: "National building id (RNB), when ADEME provides it."
+      - name: is_replaced
+        description: "True when a later DPE replaced this one (correction): excluded downstream."
+      - name: building_id
+        description: BDNB building group id; NULL when the DPE has no building link.
+      - name: building_link
+        description: bdnb_dpe_link | rnb_id | none.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["bdnb_dpe_link", "rnb_id", "none"]
+
+  - name: int_dpe__unique
+    description: One row per DPE of the pool; every DPE count, share and median reads this model.
+    columns:
+      - name: dpe_date
+        description: "Date the DPE was made (DATE)."
+      - name: energy_class
+        description: "Energy class A-G."
+      - name: ghg_class
+        description: "Greenhouse-gas class A-G."
+      - name: final_energy_kwh_m2_year
+        description: "Final energy use, 5 uses, kWh per m2 per year (what the household pays for)."
+      - name: primary_energy_kwh_m2_year
+        description: "Primary energy use, 5 uses, kWh per m2 per year (what the class is based on)."
+      - name: dpe_estimated_annual_cost_eur
+        description: "Annual energy cost estimated by the DPE method, EUR."
+      - name: dpe_scope
+        description: "flat | house | building (a whole-building DPE)."
+      - name: living_area_m2
+        description: "Living area of the dwelling in m2."
+      - name: construction_year
+        description: "Construction year when known (59% of DPEs)."
+      - name: dpe_construction_period
+        description: "Construction period label as published by ADEME."
+      - name: construction_period
+        description: "Harmonised period (from the year when known, else from the ADEME label)."
+      - name: main_heating_energy
+        description: "Main heating energy, ADEME label."
+      - name: heating_installation
+        description: "Heating installation type (individual, collective, ...)."
+      - name: commune_code
+        description: "Insee code from the geocoded address; Paris 75056 rebuilt as an arrondissement from the postcode."
+      - name: department_code
+        description: "Département code."
+      - name: address
+        description: "Geocoded (BAN) address."
+      - name: street_number
+        description: "House number parsed from the BAN address."
+      - name: x_l93
+        description: "Address point easting, Lambert-93 (EPSG:2154), metres."
+      - name: y_l93
+        description: "Address point northing, Lambert-93 (EPSG:2154), metres."
+      - name: rnb_id
+        description: "National building id (RNB), when ADEME provides it."
+      - name: is_replaced
+        description: "True when a later DPE replaced this one (correction): excluded downstream."
+      - name: dpe_id
+        description: ADEME DPE number.
+        tests: [unique, not_null]
+
+  - name: int_sales__dpe_matched
+    description: >
+      DPE FIX layer 2. Each cleaned sale linked to the closest-in-time DPE of
+      its dwelling or building, dated before the sale (max 24 months).
+      Routes: parcel, else address (house number) + 20 m. match_type exact |
+      building | none.
+    columns:
+      - name: mutation_id
+        description: DVF transaction id.
+        tests: [unique, not_null]
+      - name: match_type
+        description: exact (same dwelling type, flats within +/-2 m2) | building (whole-building DPE) | none.
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["exact", "building", "none"]
+      - name: match_route
+        description: parcel | address_20m | NULL when no match.
+      - name: dpe_id
+        description: Matched ADEME DPE number.
+      - name: dpe_date
+        description: Date of the matched DPE (never after the sale).
+      - name: days_before_sale
+        description: Days between the DPE and the sale (>= 0).
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 731
+              config:
+                where: "days_before_sale is not null"
+      - name: energy_class
+        description: Energy class of the matched DPE.
+      - name: final_energy_kwh_m2_year
+        description: Final energy use of the matched DPE.
+      - name: dpe_living_area_m2
+        description: Living area recorded in the matched DPE.
+
+  - name: int_dpe__model_frames
+    description: Estimator input frames (train = DPEs with known class, predict = unmatched sales) with identical feature columns.
+    columns:
+      - name: frame
+        description: train | predict.
+      - name: row_id
+        description: DPE id (train) or mutation id (predict).
+      - name: energy_class
+        description: Known class (train only).
+      - name: property_type
+        description: flat | house.
+      - name: surface_m2
+        description: Living area (DPE) or built surface (sale).
+      - name: construction_period
+        description: Harmonised period; for sales from BDNB, may be missing.
+      - name: heating_category
+        description: Heating energy category; for sales from BDNB, may be missing.
+      - name: commune_code
+        description: Insee code.
+      - name: department_code
+        description: Département code.
+
+  - name: int_dpe__estimates
+    config:
+      # dbt Python models cannot call var(): project vars are passed as config.
+      training_rows: "{{ var('dpe_model_training_rows') }}"
+      test_share: "{{ var('dpe_model_test_share') }}"
+      seed: "{{ var('dpe_model_seed') }}"
+    description: >
+      DPE FIX layer 3. LightGBM multiclass estimator (Python model). Holdout
+      rows (DPEs not used in training, with their true class) and sale rows
+      (estimates for unmatched sales), told apart by role.
+    columns:
+      - name: role
+        description: holdout | sale.
+      - name: row_id
+        description: DPE id (holdout) or mutation id (sale).
+      - name: true_class
+        description: Actual class (holdout only).
+      - name: predicted_class
+        description: Most probable class.
+      - name: predicted_probability
+        description: Probability of the predicted class.
+      - name: probability_f_or_g
+        description: Probability that the home is F or G (use this for aggregate F/G counts).
+
+  - name: int_sales__dpe_estimated
+    description: Estimated energy class for every cleaned sale without a matched DPE (an ESTIMATE).
+    columns:
+      - name: mutation_id
+        description: DVF transaction id.
+        tests: [unique, not_null]
+      - name: energy_class
+        description: Most probable class.
+        tests: [not_null]
+      - name: energy_class_probability
+        description: Probability of that class.
+      - name: probability_f_or_g
+        description: Probability the home is F or G.
+
+  - name: int_dpe__classifier_metrics
+    description: Held-out accuracy of the estimator, with a majority-class baseline and F/G precision and recall.
+    columns:
+      - name: holdout_rows
+        description: Number of held-out DPEs.
+      - name: accuracy
+        description: Share predicted exactly right.
+      - name: within_one_accuracy
+        description: Share off by at most one class.
+      - name: fg_precision
+        description: Of homes predicted F/G, share really F/G.
+      - name: fg_recall
+        description: Of real F/G homes, share predicted F/G.
+      - name: majority_baseline
+        description: Accuracy of always predicting the most common class.
+
+  - name: int_energy__class_consumption
+    description: Median final energy use (kWh/m2/year) per energy class and property type, measured on IDF DPEs.
+    columns:
+      - name: energy_class
+        description: A-G.
+      - name: property_type
+        description: flat | house.
+      - name: dpe_count
+        description: DPEs behind the median.
+      - name: median_final_kwh_m2_year
+        description: Median final energy use.
+      - name: p25_final_kwh_m2_year
+        description: 25th percentile.
+      - name: p75_final_kwh_m2_year
+        description: 75th percentile.
+
+  - name: int_commune__energy
+    description: >
+      DPE FIX layer 4. Energy-class mix of each area's housing stock: DPE mix
+      reweighted to census main residences (type x period), shrunk toward the
+      département for small samples, with an approximate interval. Estimates.
+    columns:
+      - name: commune_code
+        description: Insee code.
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_commune')
+                field: commune_code
+      - name: department_code
+        description: Département code.
+      - name: main_residences
+        description: Census main residences (houses and flats).
+      - name: dpe_count
+        description: DPEs used for this area (every energy figure carries its count).
+        tests: [not_null]
+      - name: effective_dpe_count
+        description: Kish effective sample size after reweighting.
+        tests: [not_null]
+      - name: weight_borrowed_from_department
+        description: Census weight of strata with no DPE in the area (filled with département rates).
+      - name: fg_share_reweighted_unshrunk
+        description: Reweighted F/G share before shrinkage.
+      - name: share_a
+        description: Share of class A (reweighted, shrunk). Shares A-G sum to 1.
+      - name: share_b
+        description: Share of class B.
+      - name: share_c
+        description: Share of class C.
+      - name: share_d
+        description: Share of class D.
+      - name: share_e
+        description: Share of class E.
+      - name: share_f
+        description: Share of class F.
+      - name: share_g
+        description: Share of class G.
+      - name: fg_share_department
+        description: Département reweighted F/G share (shrinkage target).
+      - name: fg_share
+        description: F/G share used downstream (reweighted, shrunk). An estimate.
+        tests: [not_null]
+      - name: fg_share_low
+        description: Lower bound of the approximate ~95% interval.
+      - name: fg_share_high
+        description: Upper bound of the approximate ~95% interval.
+
+  - name: int_commune__boundaries
+    description: One WGS-84 polygon per area (communes outside Paris + Paris arrondissements), IGN ADMIN EXPRESS COG 2026.
+    columns:
+      - name: commune_code
+        description: Insee code.
+        tests: [unique, not_null]
+      - name: geom_wgs84
+        description: Boundary polygon, WGS-84.
+      - name: population
+        description: Population published by IGN (census).
+
+  - name: int_commune__risks
+    description: Climate-risk flags per area (no euros).
+    columns:
+      - name: commune_code
+        description: Insee code.
+        tests: [unique, not_null]
+      - name: building_count
+        description: BDNB buildings in the area.
+      - name: clay_high_building_share
+        description: Share of buildings on high clay shrink-swell hazard.
+      - name: clay_high_flag
+        description: True when that share >= clay_high_flag_share.
+      - name: river_flood_building_share
+        description: Share of buildings with a river-flood hazard (BDNB).
+      - name: flood_zone_flag
+        description: Area intersects a TRI flood-prone polygon (any probability).
+      - name: flood_high_probability_flag
+        description: Area intersects a TRI high-probability flood polygon.
