@@ -1,0 +1,237 @@
+version: 2
+
+models:
+  - name: stg_dvf__mutations
+    description: >
+      Geo-DVF lines typed and renamed to snake_case English. One row per DVF
+      line (a lot or parcel of a transaction); nothing removed. The sale
+      price is repeated on every line of a transaction.
+    columns:
+      - name: mutation_id
+        description: Transaction id (groups the lines of one sale; not stable across DVF deliveries).
+        tests: [not_null]
+      - name: mutation_date
+        description: Date of the deed (DATE).
+        tests: [not_null]
+      - name: mutation_nature
+        description: Nature of the transaction (Vente, Vente en l'état futur d'achèvement, Echange, Adjudication, ...).
+      - name: transaction_price_eur
+        description: Full transaction price in EUR, repeated on every line of the transaction. Decimal commas are accepted.
+      - name: disposition_number
+        description: Disposition number within the deed.
+      - name: street_number
+        description: House number of the address.
+      - name: street_number_suffix
+        description: Suffix of the house number (B, T, Q).
+      - name: street_name
+        description: Street name, DGFiP spelling (abbreviations such as AV, BD).
+      - name: postcode
+        description: Postcode, 5 characters.
+      - name: commune_code
+        description: Current Insee commune code, 5-char TEXT (Paris arrondissements 75101-75120); merged communes mapped to their parent.
+      - name: commune_name
+        description: Current commune name.
+      - name: department_code
+        description: Département code (TEXT).
+      - name: parcel_id
+        description: Cadastral parcel id, 14 characters (same format as BDNB).
+      - name: lot_count
+        description: Number of co-ownership lots in the disposition.
+      - name: premises_type
+        description: flat | house | outbuilding | commercial, from DVF type_local; NULL for land-only lines.
+      - name: built_surface_m2
+        description: Built surface of the premises in m2 (surface réelle bâtie).
+      - name: main_rooms
+        description: Number of main rooms.
+      - name: land_surface_m2
+        description: Land surface of the line in m2.
+      - name: longitude
+        description: Parcel centre longitude, WGS-84.
+      - name: latitude
+        description: Parcel centre latitude, WGS-84.
+      - name: source_file
+        description: Raw file the line came from (lineage).
+
+  - name: stg_insee__cog
+    description: >
+      Official IDF areas from the COG 2026: 1,265 communes outside Paris plus
+      Paris's 20 municipal arrondissements (the Paris commune row 75056 is
+      dropped, as all other sources publish Paris by arrondissement).
+    columns:
+      - name: commune_code
+        description: Insee code, 5-char TEXT.
+        tests: [unique, not_null]
+      - name: area_type
+        description: commune | arrondissement.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["commune", "arrondissement"]
+      - name: department_code
+        description: Département code.
+        tests: [not_null]
+      - name: commune_name
+        description: Official name (with article, accents).
+
+  - name: stg_insee__commune_mapping
+    description: Old commune codes (communes déléguées / associées in the COG 2026) mapped to today's commune.
+    columns:
+      - name: old_commune_code
+        description: Former commune code still found in some sources.
+        tests: [unique, not_null]
+      - name: commune_code
+        description: Current commune the old one belongs to.
+        tests: [not_null]
+
+  - name: stg_insee__filosofi
+    description: Filosofi 2023 per IDF area. Income per consumption unit, not per household.
+    columns:
+      - name: commune_code
+        description: Insee code (commune or Paris arrondissement).
+        tests: [unique, not_null]
+      - name: median_living_standard_eur
+        description: Median disposable income per consumption unit ("niveau de vie", MED_SL), EUR/year. NULL when confidential.
+      - name: poverty_rate
+        description: Share of people below 60% of the national median living standard (0-1).
+      - name: has_confidential_values
+        description: True when Insee withheld at least one value (small populations).
+      - name: reference_year
+        description: Income year (2023).
+
+  - name: stg_insee__housing
+    description: >
+      Census 2023 main residences per IDF area x property type x harmonised
+      construction period (weighted Insee estimates). The reweighting target
+      for DPE samples.
+    columns:
+      - name: commune_code
+        description: Insee code (commune or Paris arrondissement).
+        tests: [not_null]
+      - name: property_type
+        description: flat | house.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["flat", "house"]
+      - name: construction_period
+        description: before_1946 | 1946_1970 | 1971_1990 | 1991_2005 | 2006_and_later.
+      - name: main_residences
+        description: Number of main residences (weighted estimate, may have decimals).
+
+  - name: stg_ademe__dpe
+    description: >
+      ADEME 2021-method DPEs, one row per DPE, typed. Handles ADEME column
+      names containing spaces and Paris DPEs coded 75056.
+    columns:
+      - name: dpe_id
+        description: ADEME DPE number.
+        tests: [unique, not_null]
+      - name: dpe_date
+        description: Date the DPE was made (DATE).
+      - name: energy_class
+        description: Energy class A-G.
+      - name: ghg_class
+        description: Greenhouse-gas class A-G.
+      - name: final_energy_kwh_m2_year
+        description: Final energy use, 5 uses, kWh per m2 per year (what the household pays for).
+      - name: primary_energy_kwh_m2_year
+        description: Primary energy use, 5 uses, kWh per m2 per year (what the class is based on).
+      - name: dpe_estimated_annual_cost_eur
+        description: Annual energy cost estimated by the DPE method, EUR.
+      - name: dpe_scope
+        description: flat | house | building (a whole-building DPE).
+      - name: living_area_m2
+        description: Living area of the dwelling in m2.
+      - name: construction_year
+        description: Construction year when known (59% of DPEs).
+      - name: dpe_construction_period
+        description: Construction period label as published by ADEME.
+      - name: construction_period
+        description: Harmonised period (from the year when known, else from the ADEME label).
+      - name: main_heating_energy
+        description: Main heating energy, ADEME label.
+      - name: heating_installation
+        description: Heating installation type (individual, collective, ...).
+      - name: commune_code
+        description: Insee code from the geocoded address; Paris 75056 rebuilt as an arrondissement from the postcode.
+      - name: department_code
+        description: Département code.
+      - name: address
+        description: Geocoded (BAN) address.
+      - name: street_number
+        description: House number parsed from the BAN address.
+      - name: x_l93
+        description: Address point easting, Lambert-93 (EPSG:2154), metres.
+      - name: y_l93
+        description: Address point northing, Lambert-93 (EPSG:2154), metres.
+      - name: rnb_id
+        description: National building id (RNB), when ADEME provides it.
+      - name: is_replaced
+        description: "True when a later DPE replaced this one (correction): excluded downstream."
+
+  - name: stg_bdnb__buildings
+    description: BDNB building groups with footprint (Lambert-93) and per-building Géorisques hazards.
+    columns:
+      - name: building_id
+        description: BDNB building group id.
+        tests: [unique, not_null]
+      - name: commune_code
+        description: Insee code (Paris arrondissements).
+      - name: department_code
+        description: Département code.
+      - name: footprint_l93
+        description: Building footprint geometry, Lambert-93.
+      - name: footprint_area_m2
+        description: Footprint area in m2.
+      - name: has_fictive_geometry
+        description: True when BDNB had to create a fictive footprint.
+      - name: clay_hazard
+        description: Clay shrink-swell hazard at the building (faible | moyen | fort), Géorisques via BDNB.
+      - name: river_flood_hazard
+        description: River-overflow flood hazard level, NULL when none.
+      - name: runoff_flood_hazard
+        description: Runoff flood hazard level, NULL when none.
+      - name: marine_flood_hazard
+        description: Marine submersion hazard level, NULL when none.
+
+  - name: stg_bdnb__building_links
+    description: Long table of the keys attaching parcels, DPEs and RNB ids to BDNB buildings.
+    columns:
+      - name: building_id
+        description: BDNB building group id.
+        tests: [not_null]
+      - name: link_type
+        description: parcel | dpe | rnb.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["parcel", "dpe", "rnb"]
+      - name: link_key
+        description: Parcel id, DPE id or RNB id, depending on link_type.
+
+  - name: stg_bdnb__building_dpe_profile
+    description: BDNB representative DPE per building (construction period, heating category), used as estimator features.
+    columns:
+      - name: building_id
+        description: BDNB building group id.
+      - name: construction_period
+        description: Harmonised construction period.
+      - name: heating_category
+        description: gas | electricity | district_heating | oil | wood | lpg | other.
+
+  - name: stg_georisques__risks
+    description: Géorisques hazard polygons (clay exposure, TRI flood zones), Lambert-93, TRI duplicates removed.
+    columns:
+      - name: hazard
+        description: clay | flood.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["clay", "flood"]
+      - name: level
+        description: clay low | medium | high; flood high_probability | medium_probability | low_probability.
+        tests: [not_null]
+      - name: geom_l93
+        description: Hazard polygon, Lambert-93.
+      - name: source_file
+        description: Raw file (zip!layer) of the polygon.

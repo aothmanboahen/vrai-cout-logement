@@ -1,0 +1,42 @@
+version: 2
+
+sources:
+  - name: raw
+    description: >
+      Raw tables loaded by `ingestion/load_raw.py` (Phase 1): every column
+      VARCHAR, plus `_source_file` and `_loaded_at` (UTC). Sources, versions
+      and licences are documented in docs/sources.md.
+    schema: raw
+    tables:
+      - name: dvf_mutations
+        description: Geo-DVF (Etalab), Oct 2026 delivery, Jul 2021 - Jun 2026, 8 IDF départements. One row per lot/parcel of a transaction.
+      - name: dpe_logements
+        description: ADEME DPE logements existants (2021 method), 8 IDF départements.
+      - name: bdnb_batiment_groupe
+        description: BDNB building groups (CSTB), footprint in Lambert-93.
+      - name: bdnb_batiment_groupe_risques
+        description: BDNB per-building Géorisques hazards.
+      - name: bdnb_rel_batiment_groupe_parcelle
+        description: BDNB link building group <-> cadastral parcel.
+      - name: bdnb_rel_batiment_groupe_dpe_logement
+        description: BDNB link building group <-> DPE (CSTB's own address/geo matching).
+      - name: bdnb_rel_batiment_construction_rnb
+        description: BDNB link building construction <-> RNB national building id.
+      - name: bdnb_batiment_construction
+        description: BDNB building constructions (link to building groups).
+      - name: bdnb_batiment_groupe_dpe_representatif_logement
+        description: BDNB representative DPE per building group.
+      - name: insee_filosofi
+        description: Insee Filosofi 2023, all geographies.
+      - name: insee_rp_logement
+        description: Insee census 2023, dwellings by type x construction period x occupancy, all geographies.
+      - name: insee_cog_communes
+        description: Insee COG 2026 communes (France).
+      - name: georisques_argiles
+        description: Géorisques clay shrink-swell exposure polygons (IDF bounding box), Lambert-93.
+      - name: georisques_tri
+        description: Géorisques Directive Inondation 2020 TRI flood-prone areas, Lambert-93.
+      - name: admin_express_communes
+        description: IGN ADMIN EXPRESS COG 2026 communes of IDF, WGS-84.
+      - name: admin_express_arrondissements
+        description: IGN ADMIN EXPRESS COG 2026 Paris arrondissements, WGS-84.

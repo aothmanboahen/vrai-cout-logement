@@ -1,0 +1,71 @@
+name: vrai_cout_logement
+version: "1.0.0"
+profile: vrai_cout_logement
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: target
+clean-targets: [target, dbt_packages]
+
+models:
+  vrai_cout_logement:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: table
+    marts:
+      +schema: marts
+      +materialized: table
+
+# Every assumption of the model is a var: one place to read them, and the app
+# (Phase 5) exposes the cost and affordability ones to the user. Sources and
+# dates of each default are in docs/assumptions.md.
+vars:
+  idf_departements: ["75", "77", "78", "91", "92", "93", "94", "95"]
+
+  # --- int_sales__cleaned ---------------------------------------------------
+  min_surface_m2: 9
+  max_surface_m2: 300
+  min_price_m2: 500        # absolute plausibility bounds, applied before percentiles
+  max_price_m2: 30000
+  price_m2_lower_quantile: 0.01
+  price_m2_upper_quantile: 0.99
+
+  # --- int_sales__dpe_matched -----------------------------------------------
+  dpe_lookback_months: 24
+  dpe_flat_surface_tolerance_m2: 2
+  dpe_fallback_radius_m: 20
+
+  # --- int_sales__dpe_estimated ---------------------------------------------
+  dpe_model_training_rows: 600000
+  dpe_model_test_share: 0.2
+  dpe_model_seed: 42
+
+  # --- int_commune__energy --------------------------------------------------
+  energy_shrinkage_strength: 30   # pseudo-count pulling small communes to the département mean
+  energy_interval_z: 1.96         # ~95% interval
+  onre_idf_fg_share: 0.174        # SDES/ONRE, main residences, 1 Jan 2025
+
+  # --- mart_commune_prices / mart_true_cost ---------------------------------
+  price_window_months: 24
+  min_sales_for_median: 10
+  horizon_years: 10
+  buying_costs_share_existing: 0.08
+  navigo_monthly_eur: 90.80
+  navigo_paid_months_per_year: 11
+  employer_transit_reimbursement_share: 0.50
+  energy_price_eur_per_kwh: 0.1940
+  commute_days_per_year: 225     # 365 - 104 weekend days - 25 days statutory leave - 11 public holidays
+  renovation_cost_eur_m2_low: 200
+  renovation_cost_eur_m2_high: 450
+  clay_high_flag_share: 0.5       # flag when >= 50% of a commune's buildings are on high clay hazard
+
+  # --- affordability ----------------------------------------------------------
+  gross_salary_eur_year: 40000
+  net_salary_eur_month: 2600
+  max_debt_ratio: 0.35
+  loan_years: 25
+  loan_rate_annual: 0.0357

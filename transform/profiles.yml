@@ -1,0 +1,16 @@
+# Committed on purpose: it holds no secret, only the path to the local DuckDB
+# file. dbt runs from the repo root (`make transform`), so the default path is
+# relative to it; VCL_DATA_DIR moves the data elsewhere, as in ingestion/.
+vrai_cout_logement:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('VCL_DATA_DIR', 'data') }}/dvf.duckdb"
+      threads: 4
+      extensions:
+        - spatial
+      settings:
+        # Points are always (x = longitude/easting, y = latitude/northing).
+        # Required explicitly by DuckDB 2.0 for ST_Transform; default in 2.1.
+        geometry_always_xy: true
