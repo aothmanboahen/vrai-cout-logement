@@ -9,7 +9,9 @@ data/
 *.gtfs.zip
 
 # Model artefacts (Phase 6): retrained by the pipeline, published via Releases.
-models/
+# Anchored to the repo root: a bare `models/` would also hide transform/models/ (dbt).
+/models/
+ml/models/
 *.lgb
 *.joblib
 *.pkl
@@ -35,6 +37,7 @@ __pycache__/
 transform/target/
 transform/dbt_packages/
 transform/logs/
+transform/.user.yml
 logs/
 
 # Dagster local instance storage
