@@ -4,9 +4,18 @@ Read at the start of every working session (working rule 2).
 
 ## Current phase
 
-**Phase 0 — Setup** · started 2026-12-01 (planned 23–24 Nov 2026, so about one week late) · status: **in review**
+**Phase 1 — Ingestion** · started 2026-12-01 (planned 23 Nov – 9 Dec 2026) · status: **in review** (finished 2026-12-02)
 
-Next: Phase 1 — Ingestion (planned 23 Nov – 9 Dec 2026).
+Phase 0 — Setup: done (accepted 2026-12-01 when Phase 1 was requested).
+
+### Phase 1 brief (user, 2026-12-01)
+
+- One download script per source in `ingestion/`, idempotent (skip files already present), saving to `data/raw/<source>/`.
+- `load_raw.py`: load everything into DuckDB schema `raw.*`, all columns VARCHAR, plus `_loaded_at` and `_source_file`. Log row counts per file.
+- pytest: each raw table exists and is non-empty; row counts logged to PROGRESS.md.
+- **Done when:** `make ingest` rebuilds `data/dvf.duckdb` from scratch, and the total DVF row count can be quoted.
+
+**Result:** `raw.dvf_mutations` holds **2,410,074 rows** (8 IDF départements, Jul 2021 – Jun 2026). These are DVF rows, one per lot/parcel: they group into 993,175 distinct `id_mutation`, of which 884,134 are sales (`nature_mutation = 'Vente'`). Full per-file counts in "Raw row counts" below.
 
 ## Key dates
 
@@ -34,6 +43,19 @@ Next: Phase 1 — Ingestion (planned 23 Nov – 9 Dec 2026).
 | D12 | 2026-12-01 | `.gitattributes` forces LF line endings | A CRLF Makefile or shell script fails on Linux CI. |
 | D13 | 2026-12-01 | ruff rules E, W, F, I, B, UP, SIM, N, D (Google docstrings), line length 100 | Rule 6: enforces docstrings on public functions and import order automatically. |
 
+| D14 | 2026-12-01 | Geo-DVF from the **national yearly files**, filtered to the 8 départements at load | The per-département tree is archived and scheduled for deletion (Etalab, Oct 2026). Coverage Jul 2021 – Jun 2026. |
+| D15 | 2026-12-01 | URLs of dated releases are **pinned**; rolling feeds (GTFS, OSM) are snapshotted once | Reproducibility: a new release is a deliberate edit. The manifest records each file's SHA-256. |
+| D16 | 2026-12-01 | DPE from the **ADEME API and** BDNB; climate risk from **Géorisques maps and** BDNB per-building hazards (user's choice) | ADEME and Géorisques are the primary sources; BDNB adds building/parcel links and a cross-check. TRI flood maps only cover TRI areas, BDNB fills the gaps. |
+| D17 | 2026-12-01 | GTFS snapshot taken 2026-12-01; commute **reference day Tue 2026-12-08** (user approved) | The IDFM feed has no archive and holidays start 19 Dec. 8 Dec has 144,988 trips vs 126,456 on holiday Tuesday 22 Dec. |
+| D18 | 2026-12-01 | Raw tables **all VARCHAR** (brief), shapefile attributes included; geometry stored as **WKT** text with `_crs` | Type inference would turn "01001" into 1001 and guess types from the first rows only. WKT is readable and standard; DuckDB spatial rebuilds it in dbt. |
+| D19 | 2026-12-01 | Downloads are **verified and resumable**: `Accept-Encoding: identity`, size vs Content-Length, HTTP Range resume, zip check | Found live: the Insee gateway, when gzip is accepted, re-compresses on the fly without length and truncates silently (32 of 168 MB). |
+| D20 | 2026-12-01 | Filosofi measure = `MED_SL`, median disposable income **per consumption unit** | That is what Insee publishes per commune; the brief's "median disposable income" is relabelled accordingly. |
+| D22 | 2026-12-01 | `load_raw.py` **deletes and recreates** `data/dvf.duckdb` | Brief: "rebuilds from scratch". The database only depends on `data/raw`. Phase 2 dbt models in the same file are rebuilt by `make transform` after each ingest. |
+| D23 | 2026-12-01 | `tests/test_raw_tables.py` runs against the real database and **skips** when it does not exist | `make test` must still pass on a fresh clone and in CI without 4 GB of data. |
+| D24 | 2026-12-02 | CSV quoting **declared** (`quote='"'`, `escape='"'`), not sniffed | DuckDB sniffs a sample of the first rows; in DVF 2021-S2 the first quoted field is at line 1,274,086, so it guessed "no quotes" and a comma inside a street name split the row. |
+| D25 | 2026-12-02 | DPE pages that break off mid-body are **retried** (6 attempts, exponential backoff) | data.ademe.fr cut a 200 response short after ~600k Paris rows; the session's retries only cover connection errors and 5xx statuses. Cursor URLs are idempotent, so a retry is safe. |
+| D21 | 2026-12-01 | Live URL checks are pytest tests marked `network`, excluded from `make test` | `make test` must stay offline and deterministic (CI); `uv run pytest -m network` re-checks sources on demand. |
+
 ## Open questions
 
 - **dagster-webserver**: `dagster dev` (Phase 4 asset-graph screenshot) needs it, and it is not in the approved stack. Ask before Phase 4.
@@ -41,10 +63,51 @@ Next: Phase 1 — Ingestion (planned 23 Nov – 9 Dec 2026).
 - **Install-time network dependency**: dbt-core 1.12 pulls `dbt-core-experimental-parser`, which downloads a wheel from GitHub during install. One install failed on a transient DNS error. CI (Phase 4) should cache uv downloads.
 - **Notebook location**: `notebooks/01_eda.ipynb` (Phase 5) per the brief; not in the agreed top-level structure. Confirm when we get there.
 
+- **Commune boundaries**: no source in the brief gives commune polygons (needed for maps in Phase 5 and for clipping risk maps). Candidate: IGN ADMIN EXPRESS (Licence Ouverte). Decide before Phase 2.
+- **Géorisques licence**: the files.georisques.fr download URLs don't state a licence; the DRIEAT data.gouv.fr page for the same TRI objects says Licence Ouverte 2.0. Confirm on georisques.gouv.fr before launch.
+
 ## Known limits
 
 - Schedule: Phase 0 started 2026-12-01, about one week behind plan.
+- DVF covers Jul 2021 – Jun 2026 only (5-year rolling window). For the Line 14 study (opened June 2024): ~3 years before, 2 after.
+- TRI flood maps cover only TRI areas (Métropole francilienne, Meaux); elsewhere flood risk comes from BDNB per-building hazards.
+- The GTFS snapshot reflects December 2026 timetables, applied to all years in the study.
+- A full first `make ingest` takes many hours, mostly BDNB (S3 at ~0.3 MB/s) and the DPE API (3.4 M rows). This machine's DNS also drops briefly; downloads resume, and re-runs skip finished files.
+- `raw.insee_rp_logement` (28.9 M rows) and Filosofi cover all of France; filtering to IDF happens in dbt staging.
 
 ## Environment (verified 2026-12-01)
 
 uv 0.13.10 · GNU Make 4.4.1 · Temurin Java 21.0.13 · gh 2.106.0 · Python 3.12.16 (via uv). r5py 1.1.7 starts a Java 21 JVM successfully on Windows.
+
+## Raw row counts
+
+<!-- raw-row-counts:start -->
+Last `make ingest`: 2026-12-02T18:45:26 UTC. Database: `data/dvf.duckdb`.
+
+| Table | Rows | Rows per file |
+|---|---:|---|
+| `raw.dvf_mutations` | 2,410,074 | `dvf/full-2021-s2.csv.gz`: 311,530<br>`dvf/full-2022.csv.gz`: 563,163<br>`dvf/full-2023.csv.gz`: 456,657<br>`dvf/full-2024.csv.gz`: 421,790<br>`dvf/full-2025.csv.gz`: 453,364<br>`dvf/full-2026-s1.csv.gz`: 203,570 |
+| `raw.dpe_logements` | 3,416,360 | `dpe/dpe_logements_existants_75.csv`: 869,129<br>`dpe/dpe_logements_existants_77.csv`: 282,958<br>`dpe/dpe_logements_existants_78.csv`: 347,061<br>`dpe/dpe_logements_existants_91.csv`: 306,024<br>`dpe/dpe_logements_existants_92.csv`: 506,005<br>`dpe/dpe_logements_existants_93.csv`: 421,339<br>`dpe/dpe_logements_existants_94.csv`: 410,135<br>`dpe/dpe_logements_existants_95.csv`: 273,709 |
+| `raw.bdnb_batiment_groupe` | 2,251,815 | `bdnb/extracted/dep75/batiment_groupe.csv`: 74,212<br>`bdnb/extracted/dep77/batiment_groupe.csv`: 532,169<br>`bdnb/extracted/dep78/batiment_groupe.csv`: 380,801<br>`bdnb/extracted/dep91/batiment_groupe.csv`: 370,030<br>`bdnb/extracted/dep92/batiment_groupe.csv`: 143,450<br>`bdnb/extracted/dep93/batiment_groupe.csv`: 234,040<br>`bdnb/extracted/dep94/batiment_groupe.csv`: 201,947<br>`bdnb/extracted/dep95/batiment_groupe.csv`: 315,166 |
+| `raw.bdnb_batiment_groupe_risques` | 2,251,815 | `bdnb/extracted/dep75/batiment_groupe_risques.csv`: 74,212<br>`bdnb/extracted/dep77/batiment_groupe_risques.csv`: 532,169<br>`bdnb/extracted/dep78/batiment_groupe_risques.csv`: 380,801<br>`bdnb/extracted/dep91/batiment_groupe_risques.csv`: 370,030<br>`bdnb/extracted/dep92/batiment_groupe_risques.csv`: 143,450<br>`bdnb/extracted/dep93/batiment_groupe_risques.csv`: 234,040<br>`bdnb/extracted/dep94/batiment_groupe_risques.csv`: 201,947<br>`bdnb/extracted/dep95/batiment_groupe_risques.csv`: 315,166 |
+| `raw.bdnb_batiment_groupe_dpe_representatif_logement` | 643,391 | `bdnb/extracted/dep75/batiment_groupe_dpe_representatif_logement.csv`: 56,832<br>`bdnb/extracted/dep77/batiment_groupe_dpe_representatif_logement.csv`: 121,979<br>`bdnb/extracted/dep78/batiment_groupe_dpe_representatif_logement.csv`: 105,448<br>`bdnb/extracted/dep91/batiment_groupe_dpe_representatif_logement.csv`: 95,866<br>`bdnb/extracted/dep92/batiment_groupe_dpe_representatif_logement.csv`: 53,114<br>`bdnb/extracted/dep93/batiment_groupe_dpe_representatif_logement.csv`: 64,799<br>`bdnb/extracted/dep94/batiment_groupe_dpe_representatif_logement.csv`: 59,675<br>`bdnb/extracted/dep95/batiment_groupe_dpe_representatif_logement.csv`: 85,678 |
+| `raw.bdnb_dpe_logement` | 4,453,169 | `bdnb/extracted/dep75/dpe_logement.csv`: 1,101,962<br>`bdnb/extracted/dep77/dpe_logement.csv`: 403,605<br>`bdnb/extracted/dep78/dpe_logement.csv`: 475,354<br>`bdnb/extracted/dep91/dpe_logement.csv`: 401,902<br>`bdnb/extracted/dep92/dpe_logement.csv`: 651,621<br>`bdnb/extracted/dep93/dpe_logement.csv`: 534,313<br>`bdnb/extracted/dep94/dpe_logement.csv`: 514,048<br>`bdnb/extracted/dep95/dpe_logement.csv`: 370,364 |
+| `raw.bdnb_rel_batiment_groupe_dpe_logement` | 4,788,158 | `bdnb/extracted/dep75/rel_batiment_groupe_dpe_logement.csv`: 1,149,465<br>`bdnb/extracted/dep77/rel_batiment_groupe_dpe_logement.csv`: 433,846<br>`bdnb/extracted/dep78/rel_batiment_groupe_dpe_logement.csv`: 523,595<br>`bdnb/extracted/dep91/rel_batiment_groupe_dpe_logement.csv`: 447,861<br>`bdnb/extracted/dep92/rel_batiment_groupe_dpe_logement.csv`: 700,417<br>`bdnb/extracted/dep93/rel_batiment_groupe_dpe_logement.csv`: 575,556<br>`bdnb/extracted/dep94/rel_batiment_groupe_dpe_logement.csv`: 548,216<br>`bdnb/extracted/dep95/rel_batiment_groupe_dpe_logement.csv`: 409,202 |
+| `raw.bdnb_parcelle` | 3,708,382 | `bdnb/extracted/dep75/parcelle.csv`: 78,141<br>`bdnb/extracted/dep77/parcelle.csv`: 1,267,587<br>`bdnb/extracted/dep78/parcelle.csv`: 668,473<br>`bdnb/extracted/dep91/parcelle.csv`: 582,341<br>`bdnb/extracted/dep92/parcelle.csv`: 160,824<br>`bdnb/extracted/dep93/parcelle.csv`: 232,363<br>`bdnb/extracted/dep94/parcelle.csv`: 212,288<br>`bdnb/extracted/dep95/parcelle.csv`: 506,365 |
+| `raw.bdnb_rel_batiment_groupe_parcelle` | 2,255,211 | `bdnb/extracted/dep75/rel_batiment_groupe_parcelle.csv`: 76,780<br>`bdnb/extracted/dep77/rel_batiment_groupe_parcelle.csv`: 544,836<br>`bdnb/extracted/dep78/rel_batiment_groupe_parcelle.csv`: 386,036<br>`bdnb/extracted/dep91/rel_batiment_groupe_parcelle.csv`: 361,944<br>`bdnb/extracted/dep92/rel_batiment_groupe_parcelle.csv`: 146,305<br>`bdnb/extracted/dep93/rel_batiment_groupe_parcelle.csv`: 227,281<br>`bdnb/extracted/dep94/rel_batiment_groupe_parcelle.csv`: 197,023<br>`bdnb/extracted/dep95/rel_batiment_groupe_parcelle.csv`: 315,006 |
+| `raw.bdnb_batiment_construction` | 3,009,519 | `bdnb/extracted/dep75/batiment_construction.csv`: 110,308<br>`bdnb/extracted/dep77/batiment_construction.csv`: 721,750<br>`bdnb/extracted/dep78/batiment_construction.csv`: 510,021<br>`bdnb/extracted/dep91/batiment_construction.csv`: 485,671<br>`bdnb/extracted/dep92/batiment_construction.csv`: 195,028<br>`bdnb/extracted/dep93/batiment_construction.csv`: 314,251<br>`bdnb/extracted/dep94/batiment_construction.csv`: 264,959<br>`bdnb/extracted/dep95/batiment_construction.csv`: 407,531 |
+| `raw.bdnb_rel_batiment_construction_rnb` | 2,769,801 | `bdnb/extracted/dep75/rel_batiment_construction_rnb.csv`: 110,029<br>`bdnb/extracted/dep77/rel_batiment_construction_rnb.csv`: 656,409<br>`bdnb/extracted/dep78/rel_batiment_construction_rnb.csv`: 469,828<br>`bdnb/extracted/dep91/rel_batiment_construction_rnb.csv`: 447,683<br>`bdnb/extracted/dep92/rel_batiment_construction_rnb.csv`: 180,716<br>`bdnb/extracted/dep93/rel_batiment_construction_rnb.csv`: 285,707<br>`bdnb/extracted/dep94/rel_batiment_construction_rnb.csv`: 244,499<br>`bdnb/extracted/dep95/rel_batiment_construction_rnb.csv`: 374,930 |
+| `raw.insee_cog_communes` | 37,496 | `insee/v_commune_2026.csv`: 37,496 |
+| `raw.insee_filosofi` | 1,123,173 | `insee/extracted/DS_FILOSOFI_CC_2023_CSV_FR/DS_FILOSOFI_CC_2023_data.csv`: 1,123,173 |
+| `raw.insee_filosofi_metadata` | 41,647 | `insee/extracted/DS_FILOSOFI_CC_2023_CSV_FR/DS_FILOSOFI_CC_2023_metadata.csv`: 41,647 |
+| `raw.insee_rp_logement` | 28,904,148 | `insee/extracted/DS_RP_TD_LOGEMENT_CARACT_PRINC_2023_CSV_FR/DS_RP_TD_LOGEMENT_CARACT_PRINC_2023_data.csv`: 28,904,148 |
+| `raw.insee_rp_logement_metadata` | 41,831 | `insee/extracted/DS_RP_TD_LOGEMENT_CARACT_PRINC_2023_CSV_FR/DS_RP_TD_LOGEMENT_CARACT_PRINC_2023_metadata.csv`: 41,831 |
+| `raw.gtfs_agency` | 65 | `gtfs/extracted/agency.txt`: 65 |
+| `raw.gtfs_routes` | 2,029 | `gtfs/extracted/routes.txt`: 2,029 |
+| `raw.gtfs_trips` | 551,826 | `gtfs/extracted/trips.txt`: 551,826 |
+| `raw.gtfs_stops` | 53,512 | `gtfs/extracted/stops.txt`: 53,512 |
+| `raw.gtfs_calendar` | 886 | `gtfs/extracted/calendar.txt`: 886 |
+| `raw.gtfs_calendar_dates` | 1,953 | `gtfs/extracted/calendar_dates.txt`: 1,953 |
+| `raw.georisques_argiles` | 6,155 | `georisques/AleaRG_Fxx_L93.zip!ExpoArgile_Fxx_L93.shp`: 6,155 |
+| `raw.georisques_tri` | 84,230 | `georisques/tri_2020_sig_di_75.zip!tri_2020_sig_di_75/FRH_TRI_METROPOLEFRANCILIENNE/n_tri_metropolefrancilienne_inondable_01_01for_s_075.shp`: 5,607<br>`georisques/tri_2020_sig_di_75.zip!tri_2020_sig_di_75/FRH_TRI_METROPOLEFRANCILIENNE/n_tri_metropolefrancilienne_inondable_01_02moy_s_075.shp`: 2,536<br>`georisques/tri_2020_sig_di_75.zip!tri_2020_sig_di_75/FRH_TRI_METROPOLEFRANCILIENNE/n_tri_metropolefrancilienne_inondable_01_04fai_s_075.shp`: 2,381<br>`georisques/tri_2020_sig_di_77.zip!tri_2020_sig_di_77/FRH_TRI_MEAUX/n_tri_meaux_inondable_01_01for_s_077.shp`: 6<br>`georisques/tri_2020_sig_di_77.zip!tri_2020_sig_di_77/FRH_TRI_MEAUX/n_tri_meaux_inondable_01_02moy_s_077.shp`: 16<br>`georisques/tri_2020_sig_di_77.zip!tri_2020_sig_di_77/FRH_TRI_MEAUX/n_tri_meaux_inondable_01_04fai_s_077.shp`: 16<br>`georisques/tri_2020_sig_di_77.zip!tri_2020_sig_di_77/FRH_TRI_METROPOLEFRANCILIENNE/n_tri_metropolefrancilienne_inondable_01_01for_s_077.shp`: 5,607<br>`georisques/tri_2020_sig_di_77.zip!tri_2020_sig_di_77/FRH_TRI_METROPOLEFRANCILIENNE/n_tri_metropolefrancilienne_inondable_01_02moy_s_077.shp`: 2,536<br>`georisques/tri_2020_sig_di_77.zip!tri_2020_sig_di_77/FRH_TRI_METROPOLEFRANCILIENNE/n_tri_metropolefrancilienne_inondable_01_04fai_s_077.shp`: 2,381<br>`georisques/tri_2020_sig_di_78.zip!tri_2020_sig_di_78/FRH_TRI_METROPOLEFRANCILIENNE/n_tri_metropolefrancilienne_inondable_01_01for_s_078.shp`: 5,607<br>`georisques/tri_2020_sig_di_78.zip!tri_2020_sig_di_78/FRH_TRI_METROPOLEFRANCILIENNE/n_tri_metropolefrancilienne_inondable_01_02moy_s_078.shp`: 2,536<br>`georisques/tri_2020_sig_di_78.zip!tri_2020_sig_di_78/FRH_TRI_METROPOLEFRANCILIENNE/n_tri_metropolefrancilienne_inondable_01_04fai_s_078.shp`: 2,381<br>`georisques/tri_2020_sig_di_91.zip!tri_2020_sig_di_91/FRH_TRI_METROPOLEFRANCILIENNE/n_tri_metropolefrancilienne_inondable_01_01for_s_091.shp`: 5,607<br>`georisques/tri_2020_sig_di_91.zip!tri_2020_sig_di_91/FRH_TRI_METROPOLEFRANCILIENNE/n_tri_metropolefrancilienne_inondable_01_02moy_s_091.shp`: 2,536<br>`georisques/tri_2020_sig_di_91.zip!tri_2020_sig_di_91/FRH_TRI_METROPOLEFRANCILIENNE/n_tri_metropolefrancilienne_inondable_01_04fai_s_091.shp`: 2,381<br>`georisques/tri_2020_sig_di_92.zip!tri_2020_sig_di_92/FRH_TRI_METROPOLEFRANCILIENNE/n_tri_metropolefrancilienne_inondable_01_01for_s_092.shp`: 5,607<br>`georisques/tri_2020_sig_di_92.zip!tri_2020_sig_di_92/FRH_TRI_METROPOLEFRANCILIENNE/n_tri_metropolefrancilienne_inondable_01_02moy_s_092.shp`: 2,536<br>`georisques/tri_2020_sig_di_92.zip!tri_2020_sig_di_92/FRH_TRI_METROPOLEFRANCILIENNE/n_tri_metropolefrancilienne_inondable_01_04fai_s_092.shp`: 2,381<br>`georisques/tri_2020_sig_di_93.zip!tri_2020_sig_di_93/FRH_TRI_METROPOLEFRANCILIENNE/n_tri_metropolefrancilienne_inondable_01_01for_s_093.shp`: 5,607<br>`georisques/tri_2020_sig_di_93.zip!tri_2020_sig_di_93/FRH_TRI_METROPOLEFRANCILIENNE/n_tri_metropolefrancilienne_inondable_01_02moy_s_093.shp`: 2,536<br>`georisques/tri_2020_sig_di_93.zip!tri_2020_sig_di_93/FRH_TRI_METROPOLEFRANCILIENNE/n_tri_metropolefrancilienne_inondable_01_04fai_s_093.shp`: 2,381<br>`georisques/tri_2020_sig_di_94.zip!tri_2020_sig_di_94/FRH_TRI_METROPOLEFRANCILIENNE/n_tri_metropolefrancilienne_inondable_01_01for_s_094.shp`: 5,607<br>`georisques/tri_2020_sig_di_94.zip!tri_2020_sig_di_94/FRH_TRI_METROPOLEFRANCILIENNE/n_tri_metropolefrancilienne_inondable_01_02moy_s_094.shp`: 2,536<br>`georisques/tri_2020_sig_di_94.zip!tri_2020_sig_di_94/FRH_TRI_METROPOLEFRANCILIENNE/n_tri_metropolefrancilienne_inondable_01_04fai_s_094.shp`: 2,381<br>`georisques/tri_2020_sig_di_95.zip!tri_2020_sig_di_95/FRH_TRI_METROPOLEFRANCILIENNE/n_tri_metropolefrancilienne_inondable_01_01for_s_095.shp`: 5,607<br>`georisques/tri_2020_sig_di_95.zip!tri_2020_sig_di_95/FRH_TRI_METROPOLEFRANCILIENNE/n_tri_metropolefrancilienne_inondable_01_02moy_s_095.shp`: 2,536<br>`georisques/tri_2020_sig_di_95.zip!tri_2020_sig_di_95/FRH_TRI_METROPOLEFRANCILIENNE/n_tri_metropolefrancilienne_inondable_01_04fai_s_095.shp`: 2,381 |
+<!-- raw-row-counts:end -->
