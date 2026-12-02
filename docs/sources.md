@@ -15,6 +15,7 @@ Each file's exact version is recorded at download time in `data/raw/_manifest.js
 | Filosofi (income) | Insee | 2023 (`DS_FILOSOFI_CC`) | Licence Ouverte 2.0 | `raw.insee_filosofi`, `_metadata` |
 | Census housing | Insee | RP 2023 (`DS_RP_TD_LOGEMENT_CARACT_PRINC`) | Licence Ouverte 2.0 | `raw.insee_rp_logement`, `_metadata` |
 | Public-transport timetables (GTFS) | Île-de-France Mobilités | snapshot 2026-12-01 (feed 2026-11-28 → 2026-12-30) | Licence Mobilité | `raw.gtfs_*` (6 files) |
+| Commune boundaries (added 2026-12-02) | IGN | ADMIN EXPRESS COG 2026, via WFS | Licence Ouverte 2.0 | `raw.admin_express_communes`, `raw.admin_express_arrondissements` |
 | Street network | OpenStreetMap via Geofabrik | `ile-de-france-latest.osm.pbf` of 2026-11-30 | ODbL 1.0 | file only (used by r5py) |
 
 ## How the sources differ from the original brief
@@ -53,3 +54,10 @@ The **reference day** for commute times is **Tuesday 2026-12-08**, a normal week
 
 ### OpenStreetMap
 Geofabrik moved the extract to `/europe/france/ile-de-france/ile-de-france-latest.osm.pbf` (341 MB). The old path redirects there.
+
+### IGN ADMIN EXPRESS (added 2026-12-02)
+None of the brief's sources gives commune boundaries. IGN's file downloads are `.7z` archives, so we query its WFS service (`https://data.geopf.fr/wfs/ows`, layers `ADMINEXPRESS-COG.2026:commune` and `…:arrondissement_municipal`). It returns GeoJSON in WGS-84, filtered server-side: **1,266 IDF communes** (Paris as one commune, 75056) and Paris's **20 arrondissements**. The layer name pins the 2026 edition, matching COG 2026. WFS answers have no `Content-Length`, so completeness is checked on the content: the JSON must parse and `numberReturned` must equal `numberMatched`.
+
+## Redistribution (checked 2026-12-02)
+- **IDFM GTFS**: *Licence Mobilités* (version of 03.02.2021), art. 3.1 e, allows distribution to the public. Art. 5.3: include the licence or its URI and keep its notices. Art. 5.2: the reuse must be compatible with the local mobility strategy.
+- **DVF**: Licence Ouverte 2.0, but DGFiP states the files contain personal data. Reuse must not allow re-identification of persons (art. R112 A-3 LPF) **nor indexing of the data by external search engines**. We do not republish raw DVF; public outputs are aggregated.
