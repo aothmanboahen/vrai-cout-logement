@@ -74,7 +74,7 @@ Staging (DVF, Filosofi, COG, housing, DPE, BDNB, Géorisques); `int_sales__resid
 | D31 | 2026-12-02 | Raw DVF (6 files, Oct 2026 delivery) backed up in the **private** repo `aothmanboahen/vrai-cout-logement-data`, release `data-dvf-2026-10`, verified by re-download (SHA-256) | Etalab's next delivery (~April 2027) replaces these files; DVF may not be republished publicly (D28). |
 | D32 | 2026-12-02 | DPE matching uses **2021-method DPEs only** (user) | 2012-method classes use other thresholds; mixing them would make classes incomparable. Cost: low match rate for 2021 sales. |
 | D33 | 2026-12-02 | Off-plan sales (VEFA) in **`int_sales__vefa`, out of `fct_sales`** (user) | New builds: different prices, ~2.5% buying costs, no DPE before sale. |
-| D34 | 2026-12-02 | Price/m² percentiles per département × year **× property type** (brief: département × year) | Houses and flats have different price levels; shared bounds would cut cheap houses and expensive flats. **To confirm.** |
+| D34 | 2026-12-02 | Price/m² percentiles per département × year **× property type** (brief: département × year), **confirmed by user** | With shared bounds houses were removed 59% more often (3.2% vs 2.0%); per-type bounds trim exactly 1% at each end of each type. |
 | D35 | 2026-12-02 | Absolute price/m² bounds 500–30,000 applied **before** percentiles | Non-market transfers exceed 1% in some groups: with percentiles alone, Paris flats kept €63/m². Same bounds as the brief's test. |
 | D36 | 2026-12-02 | **DuckDB spatial** extension (user), with `geometry_always_xy = true` | Distances and polygon intersections in SQL. DuckDB 2.0 requires the axis order to be explicit. |
 | D37 | 2026-12-02 | Grain: **1,285 areas** = 1,265 communes outside Paris + 20 Paris arrondissements | The level at which DVF, census and Filosofi publish Paris. Commune 75056 removed everywhere to avoid double counting (it had doubled Paris in the census: 6.36 M → 5.27 M main residences). |
@@ -84,6 +84,8 @@ Staging (DVF, Filosofi, COG, housing, DPE, BDNB, Géorisques); `int_sales__resid
 | D41 | 2026-12-02 | Merged-commune codes mapped to today's commune via COG `COMD`/`COMA` parents | Found by a relationships test: 2 DVF sales still coded 93059 (Pierrefitte-sur-Seine, merged into Saint-Denis 93066 on 2025-01-01). |
 | D42 | 2026-12-02 | `.gitignore`: `models/` → `/models/` and `ml/models/`; guard test added | The bare pattern silently hid `transform/models/` (all dbt models) from git and ruff. |
 | D43 | 2026-12-02 | Estimator made **deterministic**: rows sorted before sampling, LightGBM `deterministic=True` | Found in pre-push review: DuckDB returns rows in no guaranteed order, so the same seed could sample different rows and reported accuracy was not exactly reproducible. Verified: two builds, identical predictions. |
+| D44 | 2026-12-02 | **ONRE gap, option C** (user): the app shows an F/G **range** per area, from our DPE-based estimate (low end) to the same estimate scaled to ONRE's regional level (high end, factor computed in SQL, currently ×1.50). Renovation provision uses that range. | Our shares are probably too low (selection of which homes get a DPE), but the regional ONRE level is not verified per area: a range states both without false precision (rule 8). Effect: renovation high end +50%, 10-year cost about +0.9%. |
+| D45 | 2026-12-02 | **One energy price per heating energy** (electricity, gas, oil, district heating, wood, LPG), mixed per area by its DPE heating mix | One electricity price for every home overstated gas-heated homes. Area prices now range €0.113–0.189/kWh. |
 | D21 | 2026-12-01 | Live URL checks are pytest tests marked `network`, excluded from `make test` | `make test` must stay offline and deterministic (CI); `uv run pytest -m network` re-checks sources on demand. |
 
 ## Open questions
@@ -96,9 +98,6 @@ Staging (DVF, Filosofi, COG, housing, DPE, BDNB, Géorisques); `int_sales__resid
 
 - **Public outputs and DVF (constraint for Phases 5 and 9)**: anything published (app, Parquet on GitHub Releases) must be aggregated, e.g. per commune, never DVF rows with addresses or parcel ids (D28).
 
-- **ONRE gap (−5.8 pp)**: keep our shares as they are (documented underestimate), or add an optional calibration to ONRE at département level? Decide before Phase 5 shows F/G shares to users.
-- **D34**: confirm per-property-type percentile bounds.
-- **Energy price**: one €/kWh (electricity) for all homes overstates costs for gas or district heating. Per-energy prices would need the heating mix per area (available from DPEs). Decide before Phase 5.
 - **Commute time**: 225 commuting days/year and 2 trips/day are placeholders until Phase 3 confirms them.
 
 ## Known limits
@@ -108,6 +107,7 @@ Staging (DVF, Filosofi, COG, housing, DPE, BDNB, Géorisques); `int_sales__resid
 - TRI flood maps cover only TRI areas (Métropole francilienne, Meaux); elsewhere flood risk comes from BDNB per-building hazards.
 - The GTFS snapshot reflects December 2026 timetables, applied to all years in the study.
 - A full first `make ingest` takes many hours, mostly BDNB (S3 at ~0.3 MB/s) and the DPE API (3.4 M rows). This machine's DNS also drops briefly; downloads resume, and re-runs skip finished files.
+- Energy cost applies the main heating energy's price to all of a home's energy (lighting and appliances are electric in reality). District-heating price dates from 2023.
 - DPE samples describe homes that changed hands or were rented, not the whole stock (selection that census reweighting cannot fully correct, see ONRE gap).
 - A dwelling with several DPEs over time counts several times in commune shares (no dwelling id across DPEs); only corrections (`numero_dpe_remplace`) are removed.
 - TRI flood flags only exist inside TRI areas; elsewhere only the BDNB building share speaks.

@@ -28,7 +28,15 @@ To change one for a run: `dbt build --vars '{loan_rate_annual: 0.04}'`.
 | `navigo_paid_months_per_year` | 11 | IDFM: the annual pass is 11 monthly payments for 12 months | Official |
 | `employer_transit_reimbursement_share` | 0.50 | Employers must reimburse at least half of the pass (labour code, stated by IDFM) | Official |
 | `commute_days_per_year` | 225 | 365 − 104 weekend days − 25 days statutory leave − 11 public holidays | Derived |
-| `energy_price_eur_per_kwh` | 0.1940 | Electricity regulated tariff (TRVE), base option, 1 Feb 2026 ([CRE](https://www.cre.fr/consommateurs/comprendre-les-tarifs-reglementes-de-vente-delectricite-trve.html)). Applied to all energies: an overestimate for gas-heated homes. | Official, simplification |
+| `energy_price_eur_per_kwh.electricity` | 0.1940 | Regulated tariff (TRVE), base option, 1 Feb 2026 ([CRE](https://www.cre.fr/consommateurs/comprendre-les-tarifs-reglementes-de-vente-delectricite-trve.html)) | Official |
+| `energy_price_eur_per_kwh.gas` | 0.1690 | CRE benchmark price (prix repère), heating use, December 2026 ([CRE](https://www.cre.fr/consommateurs/prix-reperes-et-references/prix-repere-de-vente-de-gaz-naturel-a-destination-des-clients-residentiels.html)); per kWh, subscription excluded | Official |
+| `energy_price_eur_per_kwh.oil` | 0.1624 | €1.6236/litre, ministry (DGEC) weekly survey of 20 Nov 2026 ([datesetdroits](https://www.datesetdroits.fr/logement-energie/prix-fioul-domestique/)), ÷ 10 kWh per litre | Official price, secondary citation |
+| `energy_price_eur_per_kwh.district_heating` | 0.110 | Average price per network in 2023 ([UNPI study, June 2025](https://www.unpi.org/files/Etude_UNPI_-_RCU_-_juin_2025.pdf)); no 2025 national figure published | Secondary, dated |
+| `energy_price_eur_per_kwh.wood` | 0.093 | Pellets, [7monÉnergie barometer](https://7monenergie.fr/barometre-prix-energies/), August 2026 | Secondary |
+| `energy_price_eur_per_kwh.lpg` | 0.175 | Propane, same barometer | Secondary |
+| `energy_price_eur_per_kwh.other` | 0.1940 | Unknown or rare energies: electricity price | Assumption |
+
+Each area's price per kWh mixes these prices with its heating mix, measured on its DPEs and shrunk toward the département (`int_commune__heating_price`). Simplification: the main heating energy's price is applied to all of a home's energy (lighting and appliances are electric in reality).
 | `renovation_cost_eur_m2_low` / `high` | 200 / 450 €/m² | ADEME's observed range of energy-renovation costs, via [Pretto](https://www.pretto.fr/proprietaire/valorisation-immobiliere/travaux-renovation-energetique/). Cross-check: Anah's major renovations averaged €59,474 per home in 2025 | Secondary |
 | `clay_high_flag_share` | 0.5 | Flag an area when at least half its buildings are on high clay hazard. A modelling choice. | — |
 | kWh/m²/year per class | measured | Median final energy per class and property type on IDF 2021-method DPEs (`int_energy__class_consumption`) | Our data |
@@ -47,4 +55,4 @@ To change one for a run: `dbt build --vars '{loan_rate_annual: 0.04}'`.
 
 | Var | Default | Source | Confidence |
 |---|---|---|---|
-| `onre_idf_fg_share` | 0.174 | SDES/ONRE, *Le parc de logements par classe de performance énergétique au 1er janvier 2025*, F/G share of IDF main residences, as cited by the State's regional office [DRIEAT](https://www.drieat.ile-de-france.developpement-durable.gouv.fr/chiffres-du-batiment-francilien-bilan-du-4e-a13456.html?lang=fr) | Official, cited |
+| `onre_idf_fg_share` (also sets the high end of the F/G range, D44) | 0.174 | SDES/ONRE, *Le parc de logements par classe de performance énergétique au 1er janvier 2025*, F/G share of IDF main residences, as cited by the State's regional office [DRIEAT](https://www.drieat.ile-de-france.developpement-durable.gouv.fr/chiffres-du-batiment-francilien-bilan-du-4e-a13456.html?lang=fr) | Official, cited |

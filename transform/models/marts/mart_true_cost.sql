@@ -6,11 +6,15 @@
 --   commute money = horizon x yearly transit pass x (1 - employer reimbursement)
 --                   (the Navigo pass has one price for all zones)
 --   commute time  = HOURS, never euros (filled once mart_commute has data, Phase 3)
---   energy        = surface x expected kWh/m2/year x EUR/kWh x horizon, where the
---                   expected kWh mixes the IDF median use of each class with the
---                   area's reweighted class shares
+--   energy        = surface x expected kWh/m2/year x expected EUR/kWh x horizon:
+--                   kWh mixes the IDF median use of each class with the area's
+--                   reweighted class shares; EUR/kWh mixes one price per heating
+--                   energy with the area's heating mix (int_commune__heating_price)
 --   renovation    = surface x F/G share x renovation cost/m2, a LOW-HIGH range
---                   from the cost range and the F/G share interval (estimate)
+--                   (estimate). The F/G range spans our DPE-based estimate and the
+--                   same estimate scaled to the official ONRE level (decision D44,
+--                   option C): ours is probably too low, ONRE's regional level may
+--                   not hold in every area, so we show both ends.
 --   climate risk  = FLAGS only, no euro figure
 --   affordability = can a buyer on gross_salary_eur_year borrow enough?
 --                   monthly capacity = net salary x max debt ratio,
@@ -33,6 +37,14 @@ energy as (
 
 kwh as (
     select * from {{ ref('int_energy__class_consumption') }}
+),
+
+scaling as (
+    select onre_scaling_factor from {{ ref('int_energy__onre_scaling') }}
+),
+
+heating_price as (
+    select * from {{ ref('int_commune__heating_price') }}
 ),
 
 kwh_wide as (
@@ -66,7 +78,12 @@ base as (
         e.fg_share,
         e.fg_share_low,
         e.fg_share_high,
+        least(1, e.fg_share * s.onre_scaling_factor)                         as fg_share_onre_scaled,
+        least(e.fg_share_low, least(1, e.fg_share_low * s.onre_scaling_factor))   as fg_range_low,
+        greatest(e.fg_share_high, least(1, e.fg_share_high * s.onre_scaling_factor)) as fg_range_high,
         e.dpe_count,
+        h.expected_price_eur_per_kwh,
+        h.electric_heating_share,
         {% for c in ['a', 'b', 'c', 'd', 'e', 'f', 'g'] %}
         e.share_{{ c }} * k.kwh_{{ c }}{{ " +" if not loop.last }}
         {% endfor %}                                                         as expected_kwh_m2_year,
@@ -80,6 +97,8 @@ base as (
     left join kwh_wide as k using (property_type)
     left join commune as c using (commune_code)
     left join commute as m using (commune_code)
+    left join heating_price as h using (commune_code, property_type)
+    cross join scaling as s
 ),
 
 costs as (
@@ -93,10 +112,10 @@ costs as (
         case when best_hub_minutes is not null
              then {{ var('horizon_years') }} * {{ var('commute_days_per_year') }} * 2 * best_hub_minutes / 60
         end                                                                          as commute_time_hours,
-        reference_surface_m2 * expected_kwh_m2_year * {{ var('energy_price_eur_per_kwh') }}
+        reference_surface_m2 * expected_kwh_m2_year * expected_price_eur_per_kwh
             * {{ var('horizon_years') }}                                             as energy_cost_eur,
-        reference_surface_m2 * fg_share_low * {{ var('renovation_cost_eur_m2_low') }} as renovation_provision_low_eur,
-        reference_surface_m2 * fg_share_high * {{ var('renovation_cost_eur_m2_high') }} as renovation_provision_high_eur
+        reference_surface_m2 * fg_range_low * {{ var('renovation_cost_eur_m2_low') }} as renovation_provision_low_eur,
+        reference_surface_m2 * fg_range_high * {{ var('renovation_cost_eur_m2_high') }} as renovation_provision_high_eur
     from base
 ),
 
@@ -120,10 +139,15 @@ select
     c.commute_money_eur,
     c.commute_time_hours,
     c.expected_kwh_m2_year,
+    c.expected_price_eur_per_kwh,
+    c.electric_heating_share,
     c.energy_cost_eur,
     c.fg_share,
     c.fg_share_low,
     c.fg_share_high,
+    c.fg_share_onre_scaled,
+    c.fg_range_low,
+    c.fg_range_high,
     c.dpe_count,
     c.renovation_provision_low_eur,
     c.renovation_provision_high_eur,

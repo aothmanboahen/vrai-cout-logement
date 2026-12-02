@@ -223,14 +223,24 @@ models:
         description: Hours spent commuting over the horizon (NULL until Phase 3). Never converted to euros.
       - name: expected_kwh_m2_year
         description: Expected final energy use, kWh/m2/year, from the area's class mix.
+      - name: expected_price_eur_per_kwh
+        description: "Expected EUR per kWh from the area's heating mix (one price per heating energy)."
+      - name: electric_heating_share
+        description: Share of homes heated mainly by electricity.
       - name: energy_cost_eur
-        description: surface x expected kWh x EUR/kWh x horizon.
+        description: surface x expected kWh x expected EUR/kWh x horizon.
       - name: fg_share
         description: Area F/G share (estimate).
       - name: fg_share_low
         description: Lower bound of the F/G interval.
       - name: fg_share_high
         description: Upper bound of the F/G interval.
+      - name: fg_share_onre_scaled
+        description: Our F/G share scaled to the official ONRE regional level.
+      - name: fg_range_low
+        description: Low end of the F/G range shown in the app (our estimate's lower bound).
+      - name: fg_range_high
+        description: High end of the F/G range shown in the app (ONRE-scaled upper bound).
       - name: dpe_count
         description: DPEs behind the area's energy figures.
         tests:
@@ -238,9 +248,9 @@ models:
               config:
                 where: "fg_share is not null"
       - name: renovation_provision_low_eur
-        description: surface x F/G low bound x low renovation cost/m2 (estimate).
+        description: surface x fg_range_low x low renovation cost/m2 (estimate).
       - name: renovation_provision_high_eur
-        description: surface x F/G high bound x high renovation cost/m2 (estimate).
+        description: surface x fg_range_high x high renovation cost/m2 (estimate).
       - name: true_cost_low_eur
         description: Sum of money components with the low renovation provision.
       - name: true_cost_high_eur
@@ -275,6 +285,8 @@ models:
         description: Shrunk commune shares weighted by main residences.
       - name: gap_vs_onre_pp
         description: model minus ONRE, percentage points.
+      - name: onre_scaling_factor
+        description: ONRE / model, used for the high end of the app's F/G range.
       - name: dpe_count
         description: DPEs used.
       - name: communes

@@ -57,7 +57,14 @@ vars:
   navigo_monthly_eur: 90.80
   navigo_paid_months_per_year: 11
   employer_transit_reimbursement_share: 0.50
-  energy_price_eur_per_kwh: 0.1940
+  energy_price_eur_per_kwh:      # per heating energy, EUR per kWh of final energy (D45)
+    electricity: 0.1940          # CRE TRVE base, 1 Feb 2026
+    gas: 0.1690                  # CRE prix repère, heating, Dec 2026
+    oil: 0.1624                  # DGEC weekly, 20 Nov 2026: EUR 1.6236/L / 10 kWh/L
+    district_heating: 0.110      # UNPI study (June 2025), 2023 average price per network
+    wood: 0.093                  # pellets, 7monEnergie barometer, Aug 2026
+    lpg: 0.175                   # propane, 7monEnergie barometer, Aug 2026
+    other: 0.1940                # unknown or rare energies: electricity price
   commute_days_per_year: 225     # 365 - 104 weekend days - 25 days statutory leave - 11 public holidays
   renovation_cost_eur_m2_low: 200
   renovation_cost_eur_m2_high: 450

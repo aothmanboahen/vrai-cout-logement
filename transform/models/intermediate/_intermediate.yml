@@ -501,3 +501,48 @@ models:
         description: Area intersects a TRI flood-prone polygon (any probability).
       - name: flood_high_probability_flag
         description: Area intersects a TRI high-probability flood polygon.
+
+  - name: int_energy__onre_scaling
+    description: "One row: our IDF F/G share vs ONRE, and the factor scaling ours to ONRE's level (high end of the app's F/G range, decision D44)."
+    columns:
+      - name: onre_fg_share
+        description: ONRE/SDES F/G share of IDF main residences, 1 Jan 2025.
+      - name: raw_dpe_fg_share
+        description: Plain F/G share among our DPEs.
+      - name: reweighted_fg_share
+        description: Reweighted to the census, before shrinkage.
+      - name: model_fg_share
+        description: Shrunk area shares weighted by main residences.
+      - name: onre_scaling_factor
+        description: onre_fg_share / model_fg_share.
+        tests: [not_null]
+      - name: dpe_count
+        description: DPEs behind the estimate.
+      - name: communes
+        description: Areas covered.
+
+  - name: int_commune__heating_price
+    description: "Expected energy price per kWh per area and property type, from the area's heating mix (shrunk toward the département) and one price per heating energy (decision D45)."
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [commune_code, property_type]
+    columns:
+      - name: commune_code
+        description: Insee code.
+        tests: [not_null]
+      - name: property_type
+        description: flat | house.
+      - name: dpe_count
+        description: DPEs behind the area's heating mix.
+        tests: [not_null]
+      - name: expected_price_eur_per_kwh
+        description: Mix-weighted price, EUR per kWh of final energy.
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0.05
+                max_value: 0.25
+      - name: electric_heating_share
+        description: Share of homes heated mainly by electricity (shrunk).
