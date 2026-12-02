@@ -1,0 +1,92 @@
+"""Source registry: complete scope, safe paths, unique keys. Plus opt-in live URL checks."""
+
+from pathlib import PurePosixPath
+
+import pytest
+import requests
+
+from ingestion import (
+    download_bdnb,
+    download_dvf,
+    download_georisques,
+    download_gtfs,
+    download_insee,
+    download_osm,
+)
+from ingestion import download_dpe as ademe_dpe
+from ingestion.config import IDF_DEPARTEMENTS, USER_AGENT
+
+SCRIPTS = {
+    "dvf": download_dvf,
+    "insee": download_insee,
+    "georisques": download_georisques,
+    "bdnb": download_bdnb,
+    "gtfs": download_gtfs,
+    "osm": download_osm,
+}
+SOURCES = [src for module in SCRIPTS.values() for src in module.SOURCES]
+
+
+def test_scope_is_the_eight_idf_departements() -> None:
+    assert IDF_DEPARTEMENTS == ("75", "77", "78", "91", "92", "93", "94", "95")
+
+
+def test_keys_and_paths_are_unique() -> None:
+    assert len({s.key for s in SOURCES}) == len(SOURCES)
+    assert len({s.path for s in SOURCES}) == len(SOURCES)
+
+
+@pytest.mark.parametrize("source", SOURCES, ids=lambda s: s.key)
+def test_paths_stay_inside_raw_dir(source) -> None:
+    path = PurePosixPath(source.path)
+    assert not path.is_absolute() and ".." not in path.parts and "\\" not in source.path
+
+
+@pytest.mark.parametrize("source", SOURCES, ids=lambda s: s.key)
+def test_urls_are_https_and_licensed(source) -> None:
+    assert source.url.startswith("https://")
+    assert source.licence
+
+
+@pytest.mark.parametrize(("folder", "module"), SCRIPTS.items())
+def test_each_script_saves_under_its_own_folder(folder, module) -> None:
+    assert all(src.path.startswith(f"{folder}/") for src in module.SOURCES)
+
+
+def test_every_departement_has_bdnb_and_tri() -> None:
+    assert {s.key for s in download_bdnb.SOURCES} == {f"bdnb_{d}" for d in IDF_DEPARTEMENTS}
+    tri = {s.key for s in download_georisques.SOURCES if "tri" in s.key}
+    assert tri == {f"georisques_tri_{d}" for d in IDF_DEPARTEMENTS}
+
+
+def test_dvf_covers_five_rolling_years() -> None:
+    keys = [s.key for s in download_dvf.SOURCES]
+    assert keys == ["dvf_2021s2", "dvf_2022", "dvf_2023", "dvf_2024", "dvf_2025", "dvf_2026s1"]
+
+
+def test_user_agent_carries_no_personal_data() -> None:
+    assert "@" not in USER_AGENT
+
+
+# --- Live checks: `uv run pytest -m network` (excluded from `make test`) -----------
+
+
+@pytest.mark.network
+@pytest.mark.parametrize("source", SOURCES, ids=lambda s: s.key)
+def test_source_url_is_live(source) -> None:
+    response = requests.head(
+        source.url, allow_redirects=True, timeout=60, headers={"User-Agent": USER_AGENT}
+    )
+    if response.status_code in (403, 405):  # some servers refuse HEAD: ask for one byte
+        response = requests.get(
+            source.url, headers={"Range": "bytes=0-0", "User-Agent": USER_AGENT}, timeout=60
+        )
+    assert response.status_code in (200, 206), f"{source.url} -> {response.status_code}"
+
+
+@pytest.mark.network
+def test_dpe_schema_still_has_our_fields() -> None:
+    url = f"https://data.ademe.fr/data-fair/api/v1/datasets/{ademe_dpe.DPE_DATASET_ID}"
+    schema = requests.get(url, timeout=60, headers={"User-Agent": USER_AGENT}).json()["schema"]
+    live = {field["key"] for field in schema}
+    assert set(ademe_dpe.DPE_FIELDS) <= live, set(ademe_dpe.DPE_FIELDS) - live
