@@ -39,7 +39,9 @@ ingest:
 	$(UV) run python -m ingestion.load_raw
 
 transform:
-	@echo make transform: not implemented yet, see Phase 2 && exit 1
+	$(UV) run dbt deps --project-dir transform --profiles-dir transform
+	$(UV) run dbt build --project-dir transform --profiles-dir transform
+	$(UV) run dbt docs generate --project-dir transform --profiles-dir transform
 
 commute:
 	@echo make commute: not implemented yet, see Phase 3 && exit 1

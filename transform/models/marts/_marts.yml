@@ -1,0 +1,292 @@
+version: 2
+
+models:
+  - name: dim_commune
+    description: One row per IDF area (1,265 communes outside Paris + 20 Paris arrondissements), with boundary, income and risk flags.
+    columns:
+      - name: commune_code
+        description: Insee code, 5-char TEXT.
+        tests: [unique, not_null]
+      - name: commune_name
+        description: Official name.
+      - name: area_type
+        description: commune | arrondissement.
+      - name: department_code
+        description: Département code.
+        tests: [not_null]
+      - name: population
+        description: Population (IGN, census).
+      - name: main_residences
+        description: Census 2023 main residences (houses and flats).
+      - name: median_living_standard_eur
+        description: Filosofi 2023 median income per consumption unit, EUR/year (NULL when confidential).
+      - name: poverty_rate
+        description: Poverty rate (0-1).
+      - name: area_km2
+        description: Area in km2 (computed in Lambert-93).
+      - name: centroid_longitude
+        description: Centroid longitude, WGS-84.
+      - name: centroid_latitude
+        description: Centroid latitude, WGS-84.
+      - name: boundary_wkt_wgs84
+        description: Boundary as WKT, WGS-84 (for maps).
+      - name: clay_high_building_share
+        description: Share of buildings on high clay hazard.
+      - name: clay_high_flag
+        description: Clay risk flag.
+      - name: river_flood_building_share
+        description: Share of buildings with a river-flood hazard.
+      - name: flood_zone_flag
+        description: Intersects a TRI flood zone.
+      - name: flood_high_probability_flag
+        description: Intersects a TRI high-probability flood zone.
+
+  - name: fct_sales
+    description: >
+      One row per cleaned sale of an existing home (VEFA excluded), with its
+      energy class and energy_source. See audit_row_funnel for why rows drop
+      from raw DVF.
+    columns:
+      - name: mutation_id
+        description: DVF transaction id.
+        tests: [unique, not_null]
+      - name: sale_date
+        description: Date of the deed.
+        tests: [not_null]
+      - name: sale_year
+        description: Year of the deed.
+      - name: commune_code
+        description: Insee code (Paris arrondissements).
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_commune')
+                field: commune_code
+      - name: department_code
+        description: Département code.
+      - name: property_type
+        description: flat | house.
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["flat", "house"]
+      - name: surface_m2
+        description: Built surface of the dwelling, m2 (9-300).
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 9
+                max_value: 300
+      - name: main_rooms
+        description: Number of main rooms.
+      - name: outbuilding_count
+        description: Outbuildings sold with the dwelling.
+      - name: land_surface_m2
+        description: Land surface, m2.
+      - name: price_eur
+        description: Sale price, EUR, counted once.
+        tests: [not_null]
+      - name: price_per_m2
+        description: Price per m2, EUR (500-30,000).
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 500
+                max_value: 30000
+      - name: energy_class
+        description: Energy class A-G (from the matched DPE, or estimated).
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["A", "B", "C", "D", "E", "F", "G"]
+      - name: energy_source
+        description: dpe_exact | dpe_building | estimated. Every sale has one.
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["dpe_exact", "dpe_building", "estimated"]
+      - name: energy_class_probability
+        description: Probability of the estimated class (estimated sales only).
+      - name: probability_f_or_g
+        description: 1/0 for matched DPEs; model probability for estimated sales. Sum it for F/G counts.
+      - name: dpe_match_route
+        description: parcel | address_20m | NULL.
+      - name: dpe_id
+        description: Matched DPE number (NULL when estimated).
+      - name: dpe_date
+        description: Date of the matched DPE.
+      - name: dpe_days_before_sale
+        description: Days between DPE and sale (never negative).
+      - name: longitude
+        description: Parcel centre longitude, WGS-84.
+      - name: latitude
+        description: Parcel centre latitude, WGS-84.
+
+  - name: mart_commune_prices
+    description: Median price per m2 per area and property type over the last price_window_months; département median when too few sales.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [commune_code, property_type]
+    columns:
+      - name: commune_code
+        description: Insee code.
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_commune')
+                field: commune_code
+      - name: property_type
+        description: flat | house.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["flat", "house"]
+      - name: sales_count
+        description: Sales of the area in the window.
+      - name: median_price_m2
+        description: Median price/m2 (area, or département when price_source = department).
+      - name: price_source
+        description: commune | department.
+      - name: p25_price_m2
+        description: 25th percentile of the area's price/m2.
+      - name: p75_price_m2
+        description: 75th percentile of the area's price/m2.
+      - name: median_surface_m2
+        description: Median surface sold in the area.
+      - name: department_median_price_m2
+        description: Département median price/m2.
+      - name: window_start
+        description: First sale date in the window.
+      - name: window_end
+        description: Last sale date in the window.
+
+  - name: mart_commute
+    description: Public-transport travel time from each area to each job hub (FILLED IN PHASE 3; empty for now).
+    columns:
+      - name: commune_code
+        description: Insee code.
+      - name: hub_id
+        description: Job hub id.
+      - name: hub_name
+        description: Job hub name.
+      - name: travel_time_minutes
+        description: Door-to-door public-transport time, minutes.
+      - name: reference_day
+        description: Day the timetable describes (Tue 2026-12-08).
+
+  - name: mart_true_cost
+    description: >
+      True 10-year cost of a reference home per area and property type:
+      purchase + buying costs + commute money + energy + renovation provision
+      (low-high range), commute time in hours, climate-risk flags, and an
+      affordability check. Every assumption is a dbt var. Estimates.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [commune_code, property_type]
+    columns:
+      - name: commune_code
+        description: Insee code.
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_commune')
+                field: commune_code
+      - name: property_type
+        description: flat | house.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["flat", "house"]
+      - name: reference_surface_m2
+        description: IDF median surface of the property type (same home compared everywhere).
+      - name: median_price_m2
+        description: Area median price/m2 (or département fallback).
+      - name: price_source
+        description: commune | department.
+      - name: sales_count
+        description: Sales behind the area median.
+      - name: purchase_price_eur
+        description: reference surface x median price/m2.
+      - name: buying_costs_eur
+        description: Notary fees and transfer taxes (buying_costs_share_existing).
+      - name: commute_money_eur
+        description: horizon x yearly transit pass x (1 - employer reimbursement).
+      - name: commute_time_hours
+        description: Hours spent commuting over the horizon (NULL until Phase 3). Never converted to euros.
+      - name: expected_kwh_m2_year
+        description: Expected final energy use, kWh/m2/year, from the area's class mix.
+      - name: energy_cost_eur
+        description: surface x expected kWh x EUR/kWh x horizon.
+      - name: fg_share
+        description: Area F/G share (estimate).
+      - name: fg_share_low
+        description: Lower bound of the F/G interval.
+      - name: fg_share_high
+        description: Upper bound of the F/G interval.
+      - name: dpe_count
+        description: DPEs behind the area's energy figures.
+        tests:
+          - not_null:
+              config:
+                where: "fg_share is not null"
+      - name: renovation_provision_low_eur
+        description: surface x F/G low bound x low renovation cost/m2 (estimate).
+      - name: renovation_provision_high_eur
+        description: surface x F/G high bound x high renovation cost/m2 (estimate).
+      - name: true_cost_low_eur
+        description: Sum of money components with the low renovation provision.
+      - name: true_cost_high_eur
+        description: Sum of money components with the high renovation provision.
+      - name: clay_high_flag
+        description: Clay risk flag (no euros).
+      - name: flood_zone_flag
+        description: Flood zone flag (no euros).
+      - name: flood_high_probability_flag
+        description: High-probability flood zone flag.
+      - name: max_monthly_payment_eur
+        description: net salary x max debt ratio.
+      - name: max_loan_eur
+        description: Largest loan that payment repays over loan_years at loan_rate_annual.
+      - name: is_affordable_without_deposit
+        description: purchase + buying costs <= max loan.
+      - name: is_estimate
+        description: Always true, every figure here is an estimate.
+
+  - name: mart_energy_benchmark
+    description: IDF F/G share, ours (raw, reweighted, model) vs the official ONRE estimate, with the gap in percentage points.
+    columns:
+      - name: area
+        description: Île-de-France.
+      - name: onre_fg_share
+        description: ONRE/SDES F/G share of main residences, 1 Jan 2025.
+      - name: raw_dpe_fg_share
+        description: Plain F/G share among our DPEs.
+      - name: reweighted_fg_share
+        description: Reweighted to the census, before shrinkage.
+      - name: model_fg_share
+        description: Shrunk commune shares weighted by main residences.
+      - name: gap_vs_onre_pp
+        description: model minus ONRE, percentage points.
+      - name: dpe_count
+        description: DPEs used.
+      - name: communes
+        description: Areas covered.
+
+  - name: audit_row_funnel
+    description: Row counts from raw DVF to fct_sales, step by step.
+    columns:
+      - name: step
+        description: Step order.
+        tests: [unique]
+      - name: description
+        description: What the step keeps or removes.
+      - name: rows_after_step
+        description: Rows (or sales) remaining after the step.
