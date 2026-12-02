@@ -25,6 +25,7 @@ Since the 2026-10-20 delivery, Etalab publishes **one national CSV per year** on
 
 - Coverage is a 5-year rolling window: **2021 S2, 2022–2025, 2026 S1**. Line 14 Sud opened in June 2024, which leaves about 3 years before and 2 years after for the study.
 - Each half-yearly delivery reprocesses all 5 years, and `id_mutation` is not stable between deliveries. URLs are pinned to the October 2026 delivery so results stay reproducible.
+- **Backup:** the 6 files are kept in a **private** repo (`vrai-cout-logement-data`, release `data-dvf-2026-10`, with SHA-256 checksums), because Etalab's next delivery will replace them and DVF must not be republished publicly. To restore, put the files in `data/raw/dvf/`.
 - New in October 2026: `ancien_code_commune` / `ancien_id_parcelle` when a commune or parcel code changed.
 
 ### ADEME DPE: API only

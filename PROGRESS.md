@@ -59,6 +59,7 @@ Phase 0 — Setup: done (accepted 2026-12-01 when Phase 1 was requested).
 | D28 | 2026-12-02 | GTFS snapshot may be **republished publicly** with its licence; **raw DVF must not be** | Licence Mobilités (03.02.2021) art. 3.1e allows public redistribution; art. 5.3 requires shipping the licence/URI. DVF's publisher (DGFiP) states it contains personal data: reuse must not allow re-identification nor indexing by search engines. |
 | D29 | 2026-12-02 | Public repo `aothmanboahen/vrai-cout-logement`; commits use the GitHub **no-reply** email (history rewritten before the first push) | Portfolio repo; avoids publishing a personal email in commit metadata. |
 | D30 | 2026-12-02 | GTFS snapshot backed up as release `data-gtfs-idfm-2026-12-01` (zip + licence + SHA-256), verified by re-download | The feed has no archive; Licence Mobilités art. 5.3 requires shipping the licence. |
+| D31 | 2026-12-02 | Raw DVF (6 files, Oct 2026 delivery) backed up in the **private** repo `aothmanboahen/vrai-cout-logement-data`, release `data-dvf-2026-10`, verified by re-download (SHA-256) | Etalab's next delivery (~April 2027) replaces these files; DVF may not be republished publicly (D28). |
 | D21 | 2026-12-01 | Live URL checks are pytest tests marked `network`, excluded from `make test` | `make test` must stay offline and deterministic (CI); `uv run pytest -m network` re-checks sources on demand. |
 
 ## Open questions
@@ -70,8 +71,6 @@ Phase 0 — Setup: done (accepted 2026-12-01 when Phase 1 was requested).
 - **Géorisques licence**: the files.georisques.fr download URLs don't state a licence; the DRIEAT data.gouv.fr page for the same TRI objects says Licence Ouverte 2.0. Confirm on georisques.gouv.fr before launch.
 
 - **Public outputs and DVF (constraint for Phases 5 and 9)**: anything published (app, Parquet on GitHub Releases) must be aggregated, e.g. per commune, never DVF rows with addresses or parcel ids (D28).
-
-- **Raw DVF backup location**: the October 2026 files will be replaced by Etalab's next delivery (~April 2027) and cannot be republished publicly (D28). Proposed: a private repo `vrai-cout-logement-data`. Awaiting user decision.
 
 ## Known limits
 
