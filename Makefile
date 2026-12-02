@@ -18,7 +18,7 @@ UV ?= uv
 help:
 	@echo vrai-cout-logement - available commands:
 	@echo make help - Show this list
-	@echo make ingest - Download the 7 open datasets and load them raw into DuckDB [Phase 1]
+	@echo make ingest - Download the open datasets and rebuild data/dvf.duckdb raw tables [Phase 1]
 	@echo make transform - Build and test the dbt models: staging, intermediate, marts [Phase 2]
 	@echo make commute - Compute public-transport travel times to the 5 job hubs [Phase 3]
 	@echo make train - Train and evaluate the price-per-m2 model [Phase 6]
@@ -28,7 +28,14 @@ help:
 	@echo make all - Run the full pipeline: ingest, transform, commute, train, study
 
 ingest:
-	@echo make ingest: not implemented yet, see Phase 1 && exit 1
+	$(UV) run python -m ingestion.download_dvf
+	$(UV) run python -m ingestion.download_insee
+	$(UV) run python -m ingestion.download_georisques
+	$(UV) run python -m ingestion.download_bdnb
+	$(UV) run python -m ingestion.download_gtfs
+	$(UV) run python -m ingestion.download_osm
+	$(UV) run python -m ingestion.download_dpe
+	$(UV) run python -m ingestion.load_raw
 
 transform:
 	@echo make transform: not implemented yet, see Phase 2 && exit 1

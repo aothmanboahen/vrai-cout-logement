@@ -29,7 +29,6 @@ REQUIRED_TARGETS = {
 
 # Pipeline steps not built yet, with the phase that will implement them.
 PENDING_TARGETS = {
-    "ingest": 1,
     "transform": 2,
     "commute": 3,
     "app": 5,
@@ -116,7 +115,7 @@ def test_gitignore_blocks_data_models_and_secrets(path: str) -> None:
     assert result.returncode == 0, f"{path} is NOT ignored by .gitignore"
 
 
-@pytest.mark.parametrize("path", [".env.example", "ingestion/download_dvf.py", "README.md"])
+@pytest.mark.parametrize("path", [".env.example", "ingestion/download.py", "README.md"])
 def test_gitignore_keeps_source_files(path: str) -> None:
     """The ignore rules must not be so broad that they hide real source files."""
     result = subprocess.run(
