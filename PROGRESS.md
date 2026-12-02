@@ -4,9 +4,21 @@ Read at the start of every working session (working rule 2).
 
 ## Current phase
 
-**Phase 1 — Ingestion** · started 2026-12-01 (planned 23 Nov – 9 Dec 2026) · status: **in review** (finished 2026-12-02)
+**Phase 2 — dbt modelling** · started 2026-12-02 · status: **in review** (finished 2026-12-02)
 
-Phase 0 — Setup: done (accepted 2026-12-01 when Phase 1 was requested).
+Phase 0 — Setup: done. Phase 1 — Ingestion: done (accepted 2026-12-02 when Phase 2 was requested).
+
+### Phase 2 results
+
+- **`dbt build` green:** 117/117 (models + tests). Docs: 33 models, 377 columns, all described (`dbt docs generate`).
+- **Why rows drop, in one sentence:** DVF has one row per lot or parcel, so we first collapse the 2,410,074 rows into 993,175 transactions, keep the 647,508 ordinary sales of exactly one flat or house, then remove 20,719 with implausible surfaces or price-per-m² outliers, leaving **626,789 sales in `fct_sales`** (`marts.audit_row_funnel`).
+- **DPE match rate: 58.4%** (57.6% exact, 0.8% building-level, 41.6% none → estimated). By sale year: 8.7% (2021), 48.8% (2022), 68.5% (2023), ~74% (2024–2026). 2021 is low by construction: only 2021-method DPEs exist from July 2021 (D32).
+- **Estimator (layer 3), held-out 120,144 DPEs:** accuracy 52.8% (majority baseline 33.6%), within one class 87.7%, F/G recall 18.2% (top-class predictions under-predict F/G: aggregates use `probability_f_or_g`).
+- **ONRE gap: −5.8 pp.** Our IDF F/G share 11.6% vs ONRE 17.4% (1 Jan 2025). Raw DPE 12.1%, reweighted 11.7%: reweighting by type × period barely moves it, so the gap is selection *within* strata (which homes get a DPE, and when: the F/G share of new DPEs fell from 23.5% in 2021 to 8.9% in 2024 with the rental bans and the 2024 small-dwelling reform). Our commune F/G shares are therefore probably **underestimates** (open question below).
+
+### Phase 2 brief (user, 2026-12-02), summarised
+
+Staging (DVF, Filosofi, COG, housing, DPE, BDNB, Géorisques); `int_sales__residential` one row per sale; `int_sales__cleaned` + audit; DPE fix in four layers (reframe, match, LightGBM estimate, census reweighting with shrinkage + ONRE comparison); marts `fct_sales`, `dim_commune`, `mart_commune_prices`, `mart_commute` (Phase 3), `mart_true_cost` with every assumption a var; listed tests; docs. **Done when:** `dbt build` green; one-sentence explanation of row drops; match rate and ONRE gap reported.
 
 ### Phase 1 brief (user, 2026-12-01)
 
@@ -60,6 +72,17 @@ Phase 0 — Setup: done (accepted 2026-12-01 when Phase 1 was requested).
 | D29 | 2026-12-02 | Public repo `aothmanboahen/vrai-cout-logement`; commits use the GitHub **no-reply** email (history rewritten before the first push) | Portfolio repo; avoids publishing a personal email in commit metadata. |
 | D30 | 2026-12-02 | GTFS snapshot backed up as release `data-gtfs-idfm-2026-12-01` (zip + licence + SHA-256), verified by re-download | The feed has no archive; Licence Mobilités art. 5.3 requires shipping the licence. |
 | D31 | 2026-12-02 | Raw DVF (6 files, Oct 2026 delivery) backed up in the **private** repo `aothmanboahen/vrai-cout-logement-data`, release `data-dvf-2026-10`, verified by re-download (SHA-256) | Etalab's next delivery (~April 2027) replaces these files; DVF may not be republished publicly (D28). |
+| D32 | 2026-12-02 | DPE matching uses **2021-method DPEs only** (user) | 2012-method classes use other thresholds; mixing them would make classes incomparable. Cost: low match rate for 2021 sales. |
+| D33 | 2026-12-02 | Off-plan sales (VEFA) in **`int_sales__vefa`, out of `fct_sales`** (user) | New builds: different prices, ~2.5% buying costs, no DPE before sale. |
+| D34 | 2026-12-02 | Price/m² percentiles per département × year **× property type** (brief: département × year) | Houses and flats have different price levels; shared bounds would cut cheap houses and expensive flats. **To confirm.** |
+| D35 | 2026-12-02 | Absolute price/m² bounds 500–30,000 applied **before** percentiles | Non-market transfers exceed 1% in some groups: with percentiles alone, Paris flats kept €63/m². Same bounds as the brief's test. |
+| D36 | 2026-12-02 | **DuckDB spatial** extension (user), with `geometry_always_xy = true` | Distances and polygon intersections in SQL. DuckDB 2.0 requires the axis order to be explicit. |
+| D37 | 2026-12-02 | Grain: **1,285 areas** = 1,265 communes outside Paris + 20 Paris arrondissements | The level at which DVF, census and Filosofi publish Paris. Commune 75056 removed everywhere to avoid double counting (it had doubled Paris in the census: 6.36 M → 5.27 M main residences). |
+| D38 | 2026-12-02 | DPE values from ADEME, DPE → building link from BDNB (fallback RNB id); fallback sale match on **house number + 20 m** | 87% of ADEME DPEs are in BDNB; DVF abbreviates street names (AV, BD) while ADEME spells them out, so house numbers are the reliable address key. |
+| D39 | 2026-12-02 | Census and DPE construction periods harmonised to 5 shared periods | Their boundaries differ (1919/45/70/90/2005 vs 1948/74/88/2000/05/12). |
+| D40 | 2026-12-02 | Typical kWh/m² per class **measured on IDF DPEs** (median final energy per class × type) | Data-driven instead of a hand-made table. |
+| D41 | 2026-12-02 | Merged-commune codes mapped to today's commune via COG `COMD`/`COMA` parents | Found by a relationships test: 2 DVF sales still coded 93059 (Pierrefitte-sur-Seine, merged into Saint-Denis 93066 on 2025-01-01). |
+| D42 | 2026-12-02 | `.gitignore`: `models/` → `/models/` and `ml/models/`; guard test added | The bare pattern silently hid `transform/models/` (all dbt models) from git and ruff. |
 | D21 | 2026-12-01 | Live URL checks are pytest tests marked `network`, excluded from `make test` | `make test` must stay offline and deterministic (CI); `uv run pytest -m network` re-checks sources on demand. |
 
 ## Open questions
@@ -72,6 +95,11 @@ Phase 0 — Setup: done (accepted 2026-12-01 when Phase 1 was requested).
 
 - **Public outputs and DVF (constraint for Phases 5 and 9)**: anything published (app, Parquet on GitHub Releases) must be aggregated, e.g. per commune, never DVF rows with addresses or parcel ids (D28).
 
+- **ONRE gap (−5.8 pp)**: keep our shares as they are (documented underestimate), or add an optional calibration to ONRE at département level? Decide before Phase 5 shows F/G shares to users.
+- **D34**: confirm per-property-type percentile bounds.
+- **Energy price**: one €/kWh (electricity) for all homes overstates costs for gas or district heating. Per-energy prices would need the heating mix per area (available from DPEs). Decide before Phase 5.
+- **Commute time**: 225 commuting days/year and 2 trips/day are placeholders until Phase 3 confirms them.
+
 ## Known limits
 
 - Schedule: Phase 0 started 2026-12-01, about one week behind plan.
@@ -79,6 +107,9 @@ Phase 0 — Setup: done (accepted 2026-12-01 when Phase 1 was requested).
 - TRI flood maps cover only TRI areas (Métropole francilienne, Meaux); elsewhere flood risk comes from BDNB per-building hazards.
 - The GTFS snapshot reflects December 2026 timetables, applied to all years in the study.
 - A full first `make ingest` takes many hours, mostly BDNB (S3 at ~0.3 MB/s) and the DPE API (3.4 M rows). This machine's DNS also drops briefly; downloads resume, and re-runs skip finished files.
+- DPE samples describe homes that changed hands or were rented, not the whole stock (selection that census reweighting cannot fully correct, see ONRE gap).
+- A dwelling with several DPEs over time counts several times in commune shares (no dwelling id across DPEs); only corrections (`numero_dpe_remplace`) are removed.
+- TRI flood flags only exist inside TRI areas; elsewhere only the BDNB building share speaks.
 - `raw.insee_rp_logement` (28.9 M rows) and Filosofi cover all of France; filtering to IDF happens in dbt staging.
 
 ## Environment (verified 2026-12-01)
