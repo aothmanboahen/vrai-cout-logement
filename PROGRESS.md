@@ -4,9 +4,13 @@ Read at the start of every working session (working rule 2).
 
 ## Current phase
 
-**Phase 2 — dbt modelling** · started 2026-12-02 · status: **in review** (finished 2026-12-02)
+**Phase 3 — Commute engine** · started 2026-12-02 · status: **in progress**
 
-Phase 0 — Setup: done. Phase 1 — Ingestion: done (accepted 2026-12-02 when Phase 2 was requested).
+Phase 0 — Setup, Phase 1 — Ingestion, Phase 2 — dbt modelling: done (Phase 2 accepted 2026-12-02 when Phase 3 was requested).
+
+### Phase 3 brief (user, 2026-12-02)
+
+r5py network from GTFS + OSM; origins = population-weighted centre of each commune (Insee 200 m grid); destinations = 5 hubs (Châtelet, La Défense, Paris-Saclay, Marne-la-Vallée, Roissy-CDG); normal Tuesday, departures every minute 07:30–09:00, median; Parquet in commute/output/ + dbt source for mart_commute; 10 journeys checked by hand against the IDFM planner, table in the README; GTFS date as a parameter. **Done when:** every commune has times to all 5 hubs; the 10 checks are within a few minutes.
 
 ### Phase 2 results
 
@@ -86,6 +90,13 @@ Staging (DVF, Filosofi, COG, housing, DPE, BDNB, Géorisques); `int_sales__resid
 | D43 | 2026-12-02 | Estimator made **deterministic**: rows sorted before sampling, LightGBM `deterministic=True` | Found in pre-push review: DuckDB returns rows in no guaranteed order, so the same seed could sample different rows and reported accuracy was not exactly reproducible. Verified: two builds, identical predictions. |
 | D44 | 2026-12-02 | **ONRE gap, option C** (user): the app shows an F/G **range** per area, from our DPE-based estimate (low end) to the same estimate scaled to ONRE's regional level (high end, factor computed in SQL, currently ×1.50). Renovation provision uses that range. | Our shares are probably too low (selection of which homes get a DPE), but the regional ONRE level is not verified per area: a range states both without false precision (rule 8). Effect: renovation high end +50%, 10-year cost about +0.9%. |
 | D45 | 2026-12-02 | **One energy price per heating energy** (electricity, gas, oil, district heating, wood, LPG), mixed per area by its DPE heating mix | One electricity price for every home overstated gas-heated homes. Area prices now range €0.113–0.189/kWh. |
+| D46 | 2026-12-02 | Commute origins = **population-weighted centre** of each area from the Insee 200 m grid (Filosofi 2021, published Feb 2026); cells assigned to 2026 areas by point-in-polygon, not by their 2021 commune code | Brief. Point-in-polygon handles border cells (several 2021 codes) and communes merged since 2021. |
+| D47 | 2026-12-02 | Hubs placed on GTFS stations; **Paris-Saclay = Moulon campus** (CentraleSupélec), **Marne-la-Vallée = Cité Descartes** (Noisy-Champs) (user) | Travel times depend on the exact point; both are core job clusters and future Grand Paris Express stations, keeping before/after comparisons meaningful. |
+| D48 | 2026-12-03 | r5py routes on a **one-day GTFS** (trips running on the reference day only), JVM heap 6 GB, origins in **resumable batches of 100** | The full ~33-day feed did not fit 16 GB RAM: 11 GB heap paged to disk for 5.5 h, 6 GB ran out of memory. Trips of other days can never be used on that day, so results are unchanged. |
+| D49 | 2026-12-03 | `max_time` raised to **4 h** (r5py default 2 h) | A slow rural trip to Roissy or Saclay must still get a time ("every commune has times to all 5 hubs"). |
+| D50 | 2026-12-03 | Planner validation: I prepare 10 journeys (BAN reverse-geocoded addresses, departure 08:15), the **user looks them up** on the IDFM website (user); tolerance ±5 min | Brief says "by hand"; no API key involved. Our value is a median over 90 departures, so small gaps are expected. |
+| D51 | 2026-12-03 | Trips longer than 4 h stay **empty with status `over_max_time`** (shown as "> 4 h"), not raised to 6 h nor recomputed by bike (user). Done-when amended: every area has, for each hub, a time or that status | 435 of 6,425 pairs, 133 small villages (rural Seine-et-Marne, far west Yvelines), 0.5% of the population. A 4-6 h one-way trip is not a commute; inventing a number would mislead the true cost. |
+| D52 | 2026-12-03 | Travel times computed **once in a GitHub Codespace** (4 cores, 16 GB, 12 GB Java heap) instead of the laptop (user) | R5 ran out of memory building stop-to-street walking tables (35k stops x IDF streets) with 6 and 7 GB; the laptop has ~7.5 GB free. Inputs checked identical by SHA-256 (OSM Geofabrik 261201, GTFS release, one-day feed). Network ~7 min, 13 batches ~19 min. Codespace deleted after. |
 | D21 | 2026-12-01 | Live URL checks are pytest tests marked `network`, excluded from `make test` | `make test` must stay offline and deterministic (CI); `uv run pytest -m network` re-checks sources on demand. |
 
 ## Open questions
@@ -120,7 +131,7 @@ uv 0.13.10 · GNU Make 4.4.1 · Temurin Java 21.0.13 · gh 2.106.0 · Python 3.1
 ## Raw row counts
 
 <!-- raw-row-counts:start -->
-Last `make ingest`: 2026-12-02T20:02:53 UTC. Database: `data/dvf.duckdb`.
+Last `make ingest`: 2026-12-02T22:57:49 UTC. Database: `data/dvf.duckdb`.
 
 | Table | Rows | Rows per file |
 |---|---:|---|
@@ -136,6 +147,7 @@ Last `make ingest`: 2026-12-02T20:02:53 UTC. Database: `data/dvf.duckdb`.
 | `raw.bdnb_batiment_construction` | 3,009,519 | `bdnb/extracted/dep75/batiment_construction.csv`: 110,308<br>`bdnb/extracted/dep77/batiment_construction.csv`: 721,750<br>`bdnb/extracted/dep78/batiment_construction.csv`: 510,021<br>`bdnb/extracted/dep91/batiment_construction.csv`: 485,671<br>`bdnb/extracted/dep92/batiment_construction.csv`: 195,028<br>`bdnb/extracted/dep93/batiment_construction.csv`: 314,251<br>`bdnb/extracted/dep94/batiment_construction.csv`: 264,959<br>`bdnb/extracted/dep95/batiment_construction.csv`: 407,531 |
 | `raw.bdnb_rel_batiment_construction_rnb` | 2,769,801 | `bdnb/extracted/dep75/rel_batiment_construction_rnb.csv`: 110,029<br>`bdnb/extracted/dep77/rel_batiment_construction_rnb.csv`: 656,409<br>`bdnb/extracted/dep78/rel_batiment_construction_rnb.csv`: 469,828<br>`bdnb/extracted/dep91/rel_batiment_construction_rnb.csv`: 447,683<br>`bdnb/extracted/dep92/rel_batiment_construction_rnb.csv`: 180,716<br>`bdnb/extracted/dep93/rel_batiment_construction_rnb.csv`: 285,707<br>`bdnb/extracted/dep94/rel_batiment_construction_rnb.csv`: 244,499<br>`bdnb/extracted/dep95/rel_batiment_construction_rnb.csv`: 374,930 |
 | `raw.insee_cog_communes` | 37,496 | `insee/v_commune_2026.csv`: 37,496 |
+| `raw.insee_grid_200m` | 2,298,582 | `insee_grid/extracted/carreaux_200m_met.csv`: 2,298,582 |
 | `raw.insee_filosofi` | 1,123,173 | `insee/extracted/DS_FILOSOFI_CC_2023_CSV_FR/DS_FILOSOFI_CC_2023_data.csv`: 1,123,173 |
 | `raw.insee_filosofi_metadata` | 41,647 | `insee/extracted/DS_FILOSOFI_CC_2023_CSV_FR/DS_FILOSOFI_CC_2023_metadata.csv`: 41,647 |
 | `raw.insee_rp_logement` | 28,904,148 | `insee/extracted/DS_RP_TD_LOGEMENT_CARACT_PRINC_2023_CSV_FR/DS_RP_TD_LOGEMENT_CARACT_PRINC_2023_data.csv`: 28,904,148 |
