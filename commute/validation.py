@@ -107,7 +107,7 @@ def prepare(day: str = REFERENCE_DAY.isoformat()) -> pd.DataFrame:
         )
     sheet = pd.DataFrame(rows)
     VALIDATION_CSV.parent.mkdir(parents=True, exist_ok=True)
-    sheet.to_csv(VALIDATION_CSV, index=False, quoting=csv.QUOTE_MINIMAL)
+    sheet.to_csv(VALIDATION_CSV, index=False, quoting=csv.QUOTE_MINIMAL, lineterminator="\n")
     return sheet
 
 
