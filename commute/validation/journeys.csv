@@ -1,0 +1,11 @@
+journey,purpose,from_area,from_address,to_hub,to_station,date,depart_at,our_median_minutes,planner_minutes
+1,short metro trip,Paris 11e Arrondissement (75111),29 Cité Industrielle 75011 Paris,Châtelet,Châtelet - Les Halles,2026-12-08,08:15,20,
+2,RER B to the airport,Saint-Denis (93066),1 Allée du Professeur Frühling 93200 Saint-Denis,Roissy-CDG,Aéroport Charles de Gaulle 2 (Terminal 2),2026-12-08,08:15,63,
+3,Transilien suburb,Argenteuil (95018),30 Rue de Vauginard 95100 Argenteuil,La Défense,La Défense,2026-12-08,08:15,52,
+4,rail from the west,Versailles (78646),13 Chemin du Janicule 78000 Versailles,La Défense,La Défense,2026-12-08,08:15,50,
+5,bus to the plateau (no Line 18 yet),Massy (91377),25 Place Victor Schoelcher 91300 Massy,Paris-Saclay (Moulon campus),CentraleSupélec / Mail Pierre Potier,2026-12-08,08:15,50,
+6,metro line 8,Créteil (94028),6 Rue Olof Palme 94000 Créteil,Châtelet,Châtelet - Les Halles,2026-12-08,08:15,50,
+7,long RER D trip,Melun (77288),16 Rue du President Despatys 77000 Melun,Châtelet,Châtelet - Les Halles,2026-12-08,08:15,79,
+8,short local trip,Noisy-le-Grand (93051),16 Avenue Victor Basch 93160 Noisy-le-Grand,Marne-la-Vallée (Cité Descartes),Noisy - Champs,2026-12-08,08:15,22,
+9,end of RER A,Cergy (95127),68 Rue du Pampre d'Or 95800 Cergy,La Défense,La Défense,2026-12-08,08:15,56,
+10,far rural line,Provins (77379),36 Rue Aristide Briand 77160 Provins,Châtelet,Châtelet - Les Halles,2026-12-08,08:15,151,
