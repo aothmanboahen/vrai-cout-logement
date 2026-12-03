@@ -99,6 +99,11 @@ CSV_TABLES: tuple[CsvTable, ...] = (
     ),
     CsvTable("insee_cog_communes", "insee/v_commune_2026.csv", "Insee COG 2026 communes (France)."),
     CsvTable(
+        "insee_grid_200m",
+        "insee_grid/extracted/carreaux_200m_met.csv",
+        "Insee Filosofi 2021 200 m grid, mainland France: residents per inhabited cell.",
+    ),
+    CsvTable(
         "insee_filosofi",
         f"{_MELODI_FILOSOFI}/*_data.csv",
         "Insee Filosofi 2023 (DS_FILOSOFI_CC), all geographies.",

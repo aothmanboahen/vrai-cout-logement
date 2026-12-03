@@ -12,6 +12,7 @@ from ingestion import (
     download_georisques,
     download_gtfs,
     download_insee,
+    download_insee_grid,
     download_osm,
 )
 from ingestion import download_dpe as ademe_dpe
@@ -25,6 +26,7 @@ SCRIPTS = {
     "gtfs": download_gtfs,
     "osm": download_osm,
     "admin_express": download_admin_express,
+    "insee_grid": download_insee_grid,
 }
 SOURCES = [src for module in SCRIPTS.values() for src in module.SOURCES]
 
