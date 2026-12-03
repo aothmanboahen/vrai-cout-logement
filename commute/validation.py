@@ -9,15 +9,23 @@ https://www.iledefrance-mobilites.fr (no API key involved):
    service, BAN / IGN Géoplateforme), the hub station, the date and departure
    time to enter in the planner, our median time, and an empty
    `planner_minutes` column.
-2. Fill `planner_minutes` with the planner's duration for a departure at
-   08:15 on the reference day (or the same weekday of another normal week).
-3. `uv run python -m commute.validation report`
-   computes the differences and writes the comparison table into
-   commute/README.md, between the validation markers.
+2. Fill `planner_minutes` (the duration of the planner's first result) and
+   `planner_arrival` (its arrival time) for a departure at 08:15 on the
+   reference day.
+3. `uv run python -m commute.validation engine-check --max-memory 12G`
+   routes the same 10 journeys with r5py for ONE departure at 08:15 and
+   stores `engine_0815_minutes` (needs the RAM of the main run).
+4. `uv run python -m commute.validation report`
+   writes two tables into commute/README.md, between the validation markers.
 
-A difference "within a few minutes" is expected: our figure is the MEDIAN
-over 90 departures (07:30-08:59) and includes waiting at the first stop,
-while the planner shows one journey for one departure time.
+Two different questions, two tables (decision D53):
+- A. Engine check (pass/fail, +/-5 min): r5py leaving at 08:15 against the
+  planner leaving at 08:15 (planner arrival - 08:15). Same question on both
+  sides, so the network, walking and transfers are what is tested.
+- B. What the median adds (information): our MEDIAN over 90 departures
+  (07:30-08:59), which includes waiting for the next service, against the
+  planner's duration, which starts when you leave to catch the right train.
+  B's gap is by design: a commuter lives the median, not the best case.
 """
 
 import argparse
@@ -38,6 +46,7 @@ README = REPO_ROOT / "commute" / "README.md"
 START, END = "<!-- validation:start -->", "<!-- validation:end -->"
 REVERSE_URL = "https://data.geopf.fr/geocodage/reverse"
 PLANNER_DEPARTURE = "08:15"
+ENGINE_COLUMN = "engine_0815_minutes"
 TOLERANCE_MINUTES = 5
 
 # 10 journeys chosen to test different situations, not at random.
@@ -111,42 +120,127 @@ def prepare(day: str = REFERENCE_DAY.isoformat()) -> pd.DataFrame:
     return sheet
 
 
+def minutes_after(clock_time: str, start: str = PLANNER_DEPARTURE) -> int:
+    """Minutes from `start` to `clock_time` (both "HH:MM", same day)."""
+    hours, minutes = (int(x) for x in clock_time.split(":"))
+    start_hours, start_minutes = (int(x) for x in start.split(":"))
+    return hours * 60 + minutes - (start_hours * 60 + start_minutes)
+
+
+def _numbers(sheet: pd.DataFrame, column: str) -> pd.Series:
+    values = pd.to_numeric(sheet[column], errors="coerce")
+    if values.isna().any():
+        missing = sheet.loc[values.isna(), "journey"].tolist()
+        raise ValueError(f"{column} missing for journeys {missing}")
+    return values.round().astype(int)
+
+
 def compare(sheet: pd.DataFrame, tolerance: int = TOLERANCE_MINUTES) -> pd.DataFrame:
-    """Add the difference (ours - planner) and whether it is within tolerance.
+    """Add both comparisons to the sheet.
+
+    A (engine check): engine_0815_minutes - (planner_arrival - 08:15), with
+    `within_tolerance`. B (median vs best case): our_median_minutes -
+    planner_minutes.
 
     Raises:
-        ValueError: Some planner times are still missing.
+        ValueError: Some planner or engine values are still missing.
     """
-    planner = pd.to_numeric(sheet["planner_minutes"], errors="coerce")
-    if planner.isna().any():
-        missing = sheet.loc[planner.isna(), "journey"].tolist()
-        raise ValueError(f"planner_minutes missing for journeys {missing}")
     out = sheet.copy()
-    out["planner_minutes"] = planner.astype(int)
-    out["difference_minutes"] = out["our_median_minutes"].astype(int) - out["planner_minutes"]
-    out["within_tolerance"] = out["difference_minutes"].abs() <= tolerance
+    out["planner_minutes"] = _numbers(sheet, "planner_minutes")
+    out["our_median_minutes"] = _numbers(sheet, "our_median_minutes")
+    out[ENGINE_COLUMN] = _numbers(sheet, ENGINE_COLUMN)
+    if sheet["planner_arrival"].isna().any():
+        missing = sheet.loc[sheet["planner_arrival"].isna(), "journey"].tolist()
+        raise ValueError(f"planner_arrival missing for journeys {missing}")
+    out["planner_from_0815"] = sheet["planner_arrival"].map(minutes_after)
+    out["engine_difference"] = out[ENGINE_COLUMN] - out["planner_from_0815"]
+    out["within_tolerance"] = out["engine_difference"].abs() <= tolerance
+    out["median_difference"] = out["our_median_minutes"] - out["planner_minutes"]
     return out
 
 
 def markdown_table(result: pd.DataFrame) -> str:
-    """Render the comparison as a Markdown table plus a one-line summary."""
+    """Render tables A (engine check) and B (median vs best case) as Markdown."""
+    ok = int(result["within_tolerance"].sum())
     lines = [
-        "| # | From | To | Ours (median, min) | Planner (min) | Difference | OK |",
+        "**A. Engine check: leaving at 08:15** (r5py, one departure, against the planner's"
+        " arrival time minus 08:15)",
+        "",
+        "| # | From | To | Ours at 08:15 (min) | Planner from 08:15 (min) | Difference | OK |",
         "|---|---|---|---:|---:|---:|---|",
     ]
     for r in result.itertuples():
         lines.append(
             f"| {r.journey} | {r.from_area}, {r.from_address} | {r.to_hub} | "
-            f"{r.our_median_minutes} | {r.planner_minutes} | {r.difference_minutes:+d} | "
+            f"{getattr(r, ENGINE_COLUMN)} | {r.planner_from_0815} | {r.engine_difference:+d} | "
             f"{'✅' if r.within_tolerance else '❌'} |"
         )
-    ok = int(result["within_tolerance"].sum())
-    lines.append("")
-    lines.append(
+    lines += [
+        "",
         f"{ok}/{len(result)} journeys within ±{TOLERANCE_MINUTES} minutes; "
-        f"mean absolute difference {result['difference_minutes'].abs().mean():.1f} min."
-    )
+        f"mean absolute difference {result['engine_difference'].abs().mean():.1f} min.",
+        "",
+        "**B. What the median adds** (our median over 90 departures 07:30-08:59, against the"
+        " duration of the planner's first result, which starts when you leave to catch the"
+        " right train)",
+        "",
+        "| # | From | To | Our median (min) | Planner duration (min) | Gap |",
+        "|---|---|---|---:|---:|---:|",
+    ]
+    for r in result.itertuples():
+        lines.append(
+            f"| {r.journey} | {r.from_area} | {r.to_hub} | {r.our_median_minutes} | "
+            f"{r.planner_minutes} | {r.median_difference:+d} |"
+        )
+    lines += [
+        "",
+        f"Mean gap {result['median_difference'].mean():+.1f} min: the median includes waiting"
+        " for the next service, so it is longer than the best case, most on infrequent lines.",
+    ]
     return "\n".join(lines)
+
+
+def engine_check(day: str = REFERENCE_DAY.isoformat()) -> pd.DataFrame:
+    """Route the 10 journeys for ONE departure at 08:15 and store the times.
+
+    Uses the same network inputs as the main run (OSM extract + one-day GTFS
+    feed) and the same origins and hubs. Must run where the network fits in
+    memory (see commute/README.md).
+    """
+    from datetime import date as date_type
+    from datetime import datetime, timedelta
+
+    import r5py  # late import: r5py reads JVM options (--max-memory) from the command line
+
+    from commute.travel_times import DEFAULT_GTFS, DEFAULT_OSM, load_hubs, load_origins
+    from ingestion.config import DATA_DIR
+
+    sheet = pd.read_csv(VALIDATION_CSV, dtype=str)
+    codes = {code for code, _, _ in JOURNEYS}
+    origins = load_origins(WAREHOUSE_PATH)
+    origins = origins[origins["id"].isin(codes)]
+    hubs = load_hubs()
+    day_feed = DATA_DIR / "interim" / "gtfs" / f"{DEFAULT_GTFS.stem}_{day}.zip"
+    network = r5py.TransportNetwork(DEFAULT_OSM, [day_feed])
+    hours, minutes = (int(x) for x in PLANNER_DEPARTURE.split(":"))
+    departure = datetime.combine(date_type.fromisoformat(day), datetime.min.time()).replace(
+        hour=hours, minute=minutes
+    )
+    matrix = r5py.TravelTimeMatrix(
+        network,
+        origins=origins,
+        destinations=hubs,
+        departure=departure,
+        departure_time_window=timedelta(minutes=1),  # one departure: 08:15
+        percentiles=[50],
+        transport_modes=[r5py.TransportMode.TRANSIT, r5py.TransportMode.WALK],
+        max_time=timedelta(hours=4),
+        snap_to_network=True,
+    )
+    times = matrix.set_index(["from_id", "to_id"])["travel_time"]
+    sheet[ENGINE_COLUMN] = [times.get((code, hub)) for code, hub, _ in JOURNEYS]
+    sheet.to_csv(VALIDATION_CSV, index=False, quoting=csv.QUOTE_MINIMAL, lineterminator="\n")
+    return sheet
 
 
 def write_readme_section(table: str, readme: Path = README) -> None:
@@ -158,13 +252,18 @@ def write_readme_section(table: str, readme: Path = README) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Command line: prepare | report."""
+    """Command line: prepare | engine-check | report."""
     parser = argparse.ArgumentParser(description="IDFM planner validation")
-    parser.add_argument("step", choices=["prepare", "report"])
-    args = parser.parse_args(argv)
+    parser.add_argument("step", choices=["prepare", "engine-check", "report"])
+    args, _unknown = parser.parse_known_args(argv)  # e.g. --max-memory, read by r5py
     if args.step == "prepare":
         sheet = prepare()
         sys.stdout.write(sheet.to_string(index=False) + "\n")
+    elif args.step == "engine-check":
+        sheet = engine_check()
+        sys.stdout.write(
+            sheet[["journey", "from_area", "to_hub", ENGINE_COLUMN]].to_string() + "\n"
+        )
     else:
         result = compare(pd.read_csv(VALIDATION_CSV))
         table = markdown_table(result)

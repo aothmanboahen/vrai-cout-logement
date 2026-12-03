@@ -11,41 +11,60 @@ from commute.validation import (
     START,
     compare,
     markdown_table,
+    minutes_after,
     write_readme_section,
 )
 
 
-def _sheet(planner: list) -> pd.DataFrame:
+def _sheet(engine: list, planner_arrival: list | None = None) -> pd.DataFrame:
     return pd.DataFrame(
         {
             "journey": [1, 2],
             "from_area": ["Paris 11e (75111)", "Provins (77379)"],
             "from_address": ["6 Avenue Parmentier 75011 Paris", "1 Rue X 77160 Provins"],
             "to_hub": ["Châtelet", "Châtelet"],
-            "our_median_minutes": [14, 101],
-            "planner_minutes": planner,
+            "our_median_minutes": [20, 151],
+            "planner_minutes": [16, 108],
+            "planner_arrival": planner_arrival or ["08:33", "10:25"],
+            "engine_0815_minutes": engine,
         }
     )
 
 
-def test_difference_and_tolerance() -> None:
-    result = compare(_sheet([12, 93]))
-    assert result["difference_minutes"].tolist() == [2, 8]
+def test_minutes_after_departure() -> None:
+    assert minutes_after("08:33") == 18
+    assert minutes_after("10:25") == 130
+
+
+def test_engine_check_compares_like_with_like() -> None:
+    result = compare(_sheet([20, 140]))
+    # A: engine at 08:15 vs planner leaving at 08:15 (arrival - 08:15)
+    assert result["planner_from_0815"].tolist() == [18, 130]
+    assert result["engine_difference"].tolist() == [2, 10]
     assert result["within_tolerance"].tolist() == [True, False]
+    # B: median vs planner's best-case duration, information only
+    assert result["median_difference"].tolist() == [4, 43]
 
 
-def test_missing_planner_time_is_refused() -> None:
-    with pytest.raises(ValueError, match="journeys \\[2\\]"):
-        compare(_sheet([12, None]))
+def test_missing_engine_time_is_refused() -> None:
+    with pytest.raises(ValueError, match="engine_0815_minutes missing for journeys \\[2\\]"):
+        compare(_sheet([20, None]))
 
 
-def test_table_has_summary_line() -> None:
-    table = markdown_table(compare(_sheet([12, 93])))
+def test_missing_planner_arrival_is_refused() -> None:
+    with pytest.raises(ValueError, match="planner_arrival missing for journeys \\[1\\]"):
+        compare(_sheet([20, 140], planner_arrival=[None, "10:25"]))
+
+
+def test_tables_have_both_sections_and_summary() -> None:
+    table = markdown_table(compare(_sheet([20, 140])))
     assert (
-        "| 1 | Paris 11e (75111), 6 Avenue Parmentier 75011 Paris | Châtelet | 14 | 12 | +2 | ✅ |"
+        "| 1 | Paris 11e (75111), 6 Avenue Parmentier 75011 Paris | Châtelet | 20 | 18 | +2 | ✅ |"
         in table
     )
     assert "1/2 journeys within ±5 minutes" in table
+    assert "| 2 | Provins (77379) | Châtelet | 151 | 108 | +43 |" in table
+    assert "What the median adds" in table
 
 
 def test_readme_section_is_replaced_not_duplicated(tmp_path: Path) -> None:
