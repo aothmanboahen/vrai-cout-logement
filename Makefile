@@ -36,6 +36,7 @@ ingest:
 	$(UV) run python -m ingestion.download_osm
 	$(UV) run python -m ingestion.download_dpe
 	$(UV) run python -m ingestion.download_admin_express
+	$(UV) run python -m ingestion.download_insee_grid
 	$(UV) run python -m ingestion.load_raw
 
 transform:
@@ -44,7 +45,8 @@ transform:
 	$(UV) run dbt docs generate --project-dir transform --profiles-dir transform
 
 commute:
-	@echo make commute: not implemented yet, see Phase 3 && exit 1
+	$(UV) run python -m commute.travel_times
+	$(UV) run dbt build --project-dir transform --profiles-dir transform --select mart_commute+
 
 train:
 	@echo make train: not implemented yet, see Phase 6 && exit 1

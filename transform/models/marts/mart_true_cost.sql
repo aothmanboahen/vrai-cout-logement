@@ -5,7 +5,8 @@
 --   purchase      = reference surface x area median price/m2, + buying costs (%)
 --   commute money = horizon x yearly transit pass x (1 - employer reimbursement)
 --                   (the Navigo pass has one price for all zones)
---   commute time  = HOURS, never euros (filled once mart_commute has data, Phase 3)
+--   commute time  = HOURS, never euros, to the nearest hub in time; NULL with
+--                   commute_status 'over_max_time' when no hub is within 4 h (D51)
 --   energy        = surface x expected kWh/m2/year x expected EUR/kWh x horizon:
 --                   kWh mixes the IDF median use of each class with the area's
 --                   reweighted class shares; EUR/kWh mixes one price per heating
@@ -62,7 +63,11 @@ commune as (
 ),
 
 commute as (
-    select commune_code, min(travel_time_minutes) as best_hub_minutes
+    select
+        commune_code,
+        min(travel_time_minutes) as best_hub_minutes,
+        case when min(travel_time_minutes) is null then 'over_max_time' else 'ok' end
+                                 as commute_status
     from {{ ref('mart_commute') }}
     group by commune_code
 ),
@@ -90,7 +95,8 @@ base as (
         c.clay_high_flag,
         c.flood_zone_flag,
         c.flood_high_probability_flag,
-        m.best_hub_minutes
+        m.best_hub_minutes,
+        m.commute_status
     from prices as p
     join reference_surface as r using (property_type)
     left join energy as e using (commune_code)
@@ -138,6 +144,7 @@ select
     c.buying_costs_eur,
     c.commute_money_eur,
     c.commute_time_hours,
+    c.commute_status,
     c.expected_kwh_m2_year,
     c.expected_price_eur_per_kwh,
     c.electric_heating_share,

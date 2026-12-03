@@ -168,18 +168,58 @@ models:
         description: Last sale date in the window.
 
   - name: mart_commute
-    description: Public-transport travel time from each area to each job hub (FILLED IN PHASE 3; empty for now).
+    description: >
+      Median public-transport travel time (walk + transit, departures every
+      minute 07:30-09:00) from each area's population-weighted centre to each
+      of the 5 job hubs, on var('commute_reference_day'). Read from the
+      Parquet written by `make commute`; empty until it has run.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [commune_code, hub_id]
     columns:
       - name: commune_code
         description: Insee code.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_commune')
+                field: commune_code
       - name: hub_id
-        description: Job hub id.
+        description: Job hub id (transform/seeds/job_hubs.csv).
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('job_hubs')
+                field: hub_id
       - name: hub_name
         description: Job hub name.
       - name: travel_time_minutes
-        description: Door-to-door public-transport time, minutes.
+        description: >
+          Median door-to-door public-transport time, minutes. NULL when the
+          median trip is longer than the run's max time (4 h): see commute_status.
+        tests:
+          - not_null:
+              config:
+                where: "commute_status = 'ok'"
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 240
+      - name: commute_status
+        description: >
+          'ok', or 'over_max_time' when walking + public transport takes longer
+          than the max time (4 h) on the median departure: no practical
+          public-transport commute (decision D51). Shown as "> 4 h", never as a number.
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['ok', 'over_max_time']
       - name: reference_day
-        description: Day the timetable describes (Tue 2026-12-08).
+        description: Day the timetable describes (GTFS reference day).
 
   - name: mart_true_cost
     description: >
@@ -220,7 +260,13 @@ models:
       - name: commute_money_eur
         description: horizon x yearly transit pass x (1 - employer reimbursement).
       - name: commute_time_hours
-        description: Hours spent commuting over the horizon (NULL until Phase 3). Never converted to euros.
+        description: >
+          Hours spent commuting to the nearest hub (in time) over the horizon. Never
+          converted to euros. NULL when commute_status is not 'ok'.
+      - name: commute_status
+        description: >
+          'ok'; 'over_max_time' when no hub is reachable within 4 h by public
+          transport (shown as "> 4 h", decision D51); NULL before `make commute`.
       - name: expected_kwh_m2_year
         description: Expected final energy use, kWh/m2/year, from the area's class mix.
       - name: expected_price_eur_per_kwh
