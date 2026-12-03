@@ -235,3 +235,22 @@ models:
         description: Hazard polygon, Lambert-93.
       - name: source_file
         description: Raw file (zip!layer) of the polygon.
+
+  - name: stg_insee__grid
+    description: "Insee Filosofi 2021 200 m grid cells touching IDF, with residents and cell centre in EPSG:3035 (parsed from the INSPIRE id)."
+    columns:
+      - name: cell_id
+        description: INSPIRE id of the 200 m cell (CRS3035RES200mN<north>E<east>).
+        tests: [unique, not_null]
+      - name: residents
+        description: Number of residents in the cell (Insee estimate).
+      - name: is_imputed
+        description: True when Insee imputed the cell's values (very small cells).
+      - name: centre_x_3035
+        description: Cell centre easting, EPSG:3035 metres.
+        tests: [not_null]
+      - name: centre_y_3035
+        description: Cell centre northing, EPSG:3035 metres.
+        tests: [not_null]
+      - name: commune_codes_2021
+        description: Commune code(s) of the cell as of 2021 (list; border cells have several).

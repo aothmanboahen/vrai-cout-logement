@@ -4,9 +4,22 @@ profile: vrai_cout_logement
 
 model-paths: ["models"]
 macro-paths: ["macros"]
+seed-paths: ["seeds"]
 test-paths: ["tests"]
 target-path: target
 clean-targets: [target, dbt_packages]
+
+seeds:
+  vrai_cout_logement:
+    +schema: reference
+    job_hubs:
+      +column_types:
+        hub_id: varchar
+        hub_name: varchar
+        gtfs_stop_id: varchar
+        gtfs_stop_name: varchar
+        latitude: double
+        longitude: double
 
 models:
   vrai_cout_logement:
@@ -48,6 +61,10 @@ vars:
   energy_shrinkage_strength: 30   # pseudo-count pulling small communes to the département mean
   energy_interval_z: 1.96         # ~95% interval
   onre_idf_fg_share: 0.174        # SDES/ONRE, main residences, 1 Jan 2025
+
+  # --- commute (Phase 3) -----------------------------------------------------
+  commute_reference_day: "2026-12-08"   # GTFS date: change it to compare timetables
+  commute_output_dir: commute/output
 
   # --- mart_commune_prices / mart_true_cost ---------------------------------
   price_window_months: 24

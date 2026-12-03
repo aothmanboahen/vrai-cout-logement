@@ -1,0 +1,6 @@
+hub_id,hub_name,gtfs_stop_id,gtfs_stop_name,latitude,longitude
+chatelet,Châtelet,IDFM:474151,Châtelet - Les Halles,48.86174503191322,2.34697651043533
+la_defense,La Défense,IDFM:71517,La Défense,48.89161227591195,2.2396005529059826
+paris_saclay,Paris-Saclay (Moulon campus),IDFM:478852,CentraleSupélec / Mail Pierre Potier,48.710343390837764,2.1658752144074374
+marne_la_vallee,Marne-la-Vallée (Cité Descartes),IDFM:73163,Noisy - Champs,48.842964914733265,2.5815995073032174
+roissy_cdg,Roissy-CDG,IDFM:monomodalStopPlace:473364,Aéroport Charles de Gaulle 2 (Terminal 2),49.0041455478504,2.5709800477570233

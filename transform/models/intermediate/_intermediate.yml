@@ -546,3 +546,34 @@ models:
                 max_value: 0.25
       - name: electric_heating_share
         description: Share of homes heated mainly by electricity (shrunk).
+
+  - name: int_commune__population_centre
+    description: "Commute origin of each area: population-weighted centre of its inhabited 200 m cells (WGS-84)."
+    columns:
+      - name: commune_code
+        description: Insee code.
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_commune')
+                field: commune_code
+      - name: cell_count
+        description: Inhabited 200 m cells whose centre falls in the area.
+      - name: cell_residents
+        description: Residents counted in those cells.
+      - name: origin_method
+        description: population_weighted | point_on_surface (fallback when no inhabited cell).
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["population_weighted", "point_on_surface"]
+      - name: origin_longitude
+        description: Origin longitude, WGS-84.
+        tests: [not_null]
+      - name: origin_latitude
+        description: Origin latitude, WGS-84.
+        tests: [not_null]
+      - name: origin_inside_area
+        description: False when the weighted centre of a crescent-shaped area falls just outside it (r5py snaps it to the nearest street).

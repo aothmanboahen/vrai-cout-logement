@@ -40,3 +40,15 @@ sources:
         description: IGN ADMIN EXPRESS COG 2026 communes of IDF, WGS-84.
       - name: admin_express_arrondissements
         description: IGN ADMIN EXPRESS COG 2026 Paris arrondissements, WGS-84.
+      - name: insee_grid_200m
+        description: Insee Filosofi 2021 200 m grid, mainland France, one row per inhabited cell.
+
+  - name: commute
+    description: >
+      Travel-time matrices written by `make commute` (commute/travel_times.py,
+      r5py), one Parquet file per GTFS reference day.
+    tables:
+      - name: travel_times
+        description: Median public-transport travel time (07:30-09:00 departures) per area and hub, for var('commute_reference_day').
+        config:
+          external_location: "{{ var('commute_output_dir') }}/travel_times_{{ var('commute_reference_day') }}.parquet"

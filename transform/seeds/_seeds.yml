@@ -1,0 +1,22 @@
+version: 2
+
+seeds:
+  - name: job_hubs
+    description: >
+      The 5 job hubs of the commute engine, each placed on its GTFS station
+      (IDFM snapshot of 2026-12-01). Paris-Saclay = Moulon campus,
+      Marne-la-Vallée = Cité Descartes (user choices, 2026-12-02).
+    columns:
+      - name: hub_id
+        description: Hub id.
+        tests: [unique, not_null]
+      - name: hub_name
+        description: Display name.
+      - name: gtfs_stop_id
+        description: GTFS stop (station) id in the IDFM feed.
+      - name: gtfs_stop_name
+        description: GTFS stop name.
+      - name: latitude
+        description: Station latitude, WGS-84.
+      - name: longitude
+        description: Station longitude, WGS-84.
