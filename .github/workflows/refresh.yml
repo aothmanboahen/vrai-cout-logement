@@ -102,8 +102,9 @@ jobs:
           FILES: ${{ needs.check.outputs.files }}
         run: printf '%s\n' "$FILES" > "$VCL_DVF_FILES" && cat "$VCL_DVF_FILES"
 
-      - name: Restore the GTFS snapshot (the live feed is not archived)
-        run: bash .github/scripts/restore_gtfs_snapshot.sh
+      # GTFS: no archive (D61). Insee: blocks GitHub's servers (D66).
+      - name: Restore the GTFS snapshot and the Insee mirror
+        run: bash .github/scripts/restore_unreachable_sources.sh
 
       # r5py needs ~12 GB of Java heap (D52): the matrix only changes with the
       # GTFS day, so it is taken from the last export Release, not recomputed.

@@ -29,11 +29,14 @@ runs:
         path: data/raw
         key: raw-sample-94-2024-${{ hashFiles('ingestion/download_*.py', 'ingestion/config.py', 'ingestion/fetch.py', 'ingestion/archive.py') }}
 
-    - name: Restore the GTFS snapshot (the live feed is not archived)
+    # Sources a GitHub runner cannot download, restored from this repo's
+    # Releases with SHA-256 checks: GTFS (no archive, D61), Insee (blocks
+    # GitHub's servers, D66).
+    - name: Restore the GTFS snapshot and the Insee mirror
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
-      run: bash .github/scripts/restore_gtfs_snapshot.sh
+      run: bash .github/scripts/restore_unreachable_sources.sh
 
     # download_osm is skipped: the OSM extract only feeds r5py (commute matrix),
     # which is not recomputed in CI (~12 GB of Java heap, D52).

@@ -37,7 +37,7 @@ The price model (Phase 6) and the Line 14 study (Phase 7) join the graph in thei
 | `docs.yml` | push to `main` touching `transform/` | dbt docs, built on the sample, to GitHub Pages |
 | `refresh.yml` | 3rd of each month + manual | if the latest Geo-DVF delivery has no `export-dvf-<date>` Release: full IDF rebuild, then Release |
 
-The sample run and the refresh restore the GTFS snapshot from the Release `data-gtfs-idfm-2026-12-01`, because the live IDFM feed only covers the next ~30 days and has no archive (D30).
+The sample run and the refresh restore two sources from this repo's Releases, SHA-256 checked (`.github/scripts/restore_unreachable_sources.sh`): the GTFS snapshot `data-gtfs-idfm-2026-12-01`, because the live IDFM feed only covers the next ~30 days and has no archive (D30), and the Insee files `data-insee-2026-12`, because Insee blocks or throttles GitHub's servers (D66).
 
 ### refresh.yml in practice
 

@@ -48,6 +48,8 @@ Insee's Melodi catalogue (`https://api.insee.fr/melodi/catalog/all`) serves whol
 - **Census 2023**: dwellings by type (`TDW`: house / flat) × construction period (`BUILD_END`) × occupancy, per commune and arrondissement.
 - The Melodi file server is slow and sometimes ends a transfer early **without an error** (2026-12-01: 32 MB of 168 MB). The downloader checks the size against `Content-Length`, resumes with HTTP `Range`, and validates zips before accepting a file.
 
+- **Mirror for GitHub Actions** (D66): Insee blocks or throttles downloads from GitHub's servers (the 200 m grid came back as a non-zip page; the census zip took 30 min and 12 resumes). The four Insee files are mirrored unmodified, with SHA-256 checksums and attribution, in the Release [`data-insee-2026-12`](https://github.com/aothmanboahen/vrai-cout-logement/releases/tag/data-insee-2026-12); CI and refresh restore them from there. Everywhere else they are downloaded from Insee.
+
 ### IDFM GTFS: only the next 30 days, so we keep a snapshot
 `https://eu.ftp.opendatasoft.com/stif/GTFS/IDFM-gtfs.zip` is refreshed 3 times a day and covers about 30 days ahead. Old feeds are not archived. Our snapshot was downloaded **2026-12-01 21:36 UTC** (SHA-256 `325fc776…`) and covers 2026-11-28 → 2026-12-30.
 
