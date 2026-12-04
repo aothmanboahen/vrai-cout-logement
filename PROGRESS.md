@@ -4,11 +4,15 @@ Read at the start of every working session (working rule 2).
 
 ## Current phase
 
-**Phase 4 — Orchestration and CI** · started 2026-12-04 · status: **in progress**
+**Phase 5 — The app** · started 2026-12-04 (planned 18–31 Jan 2027) · status: **in progress**
 
-Phase 0 — Setup, Phase 1 — Ingestion, Phase 2 — dbt modelling, Phase 3 — Commute engine: done (Phase 3 accepted and pushed 2026-12-04).
+Phase 0 to Phase 4: done (Phase 4 accepted 2026-12-04).
 
-### Phase 4 progress
+### Phase 5 brief (user, 2026-12-04)
+
+Streamlit, FR/EN toggle, data loaded from the latest GitHub Release Parquet with st.cache_data. Page 1 "Où puis-je vraiment acheter ?": inputs salary, deposit, rate, job hub, size, max commute; map coloured by true 10-year cost; top-10 communes with a stacked cost-breakdown bar and risk flags; "How is this calculated?" expander listing every assumption. Page 2 "Le marché": median price/m2 over time by département, sales volume, flats vs houses, 3 headline findings from an EDA notebook. Page 3 "Estimer un bien": estimate with range + SHAP explanation (Phase 6). Page 4 "L'effet métro": Phase 7 results. **Done when:** all 4 pages run locally; a non-technical person can explain page 1.
+
+### Phase 4 results
 
 - Dagster graph (`orchestration/`): 9 downloads, 27 raw tables, every dbt seed/model, commute matrix (skipped when current), export. Sample run (94, 2024) green: 67 assets, export `mart_commute` 235 rows.
 - `ci.yml` green (first run ~15 min; ~2.5 min with the raw cache). dbt docs live at https://aothmanboahen.github.io/vrai-cout-logement/ (37 models, 114 tests).
@@ -130,12 +134,14 @@ Staging (DVF, Filosofi, COG, housing, DPE, BDNB, Géorisques); `int_sales__resid
 | D65 | 2026-12-04 | In `mart_commune_prices`, areas under `min_sales_for_median` (10) sales publish **no** quartiles or median surface of their own (NULL), only the département median; dbt test `assert_no_small_sample_prices_published` | Found while checking the first public export: with 1-2 sales, p25/p75 and median surface gave back individual sale prices and surfaces (890 rows), against D28. |
 | D66 | 2026-12-04 | The 4 Insee files are **mirrored unmodified in the public Release `data-insee-2026-12`** (Licence Ouverte 2.0 attribution, SHA-256 identical to our download manifest); CI and refresh restore them, with GTFS, through `.github/scripts/restore_unreachable_sources.sh` (user) | On GitHub runners www.insee.fr returned a non-zip for the 200 m grid and api.insee.fr cut the census zip 12 times (30 min); the same URLs work from the laptop. Licence Ouverte allows redistribution with attribution. |
 | D67 | 2026-12-04 | The percentile outlier rule compares price/m² and its bounds **rounded to 6 decimals**; a sale on the bound is kept | The refresh dry run on Linux kept 2 sales (94017, 94034 flats 2025) that Windows removed: their price/m² equalled the 1st-percentile bound but differed in the last floating-point digit. `fct_sales` 626,789 -> 626,791. |
+| D68 | 2026-12-04 | App pages 3 (price estimate) and 4 (metro effect) are **placeholders** in Phase 5, filled in Phases 6 and 7 (user) | They need the model and the study; "all 4 pages run" is met honestly, as with D56. |
+| D69 | 2026-12-04 | New public mart **`mart_market_trends`**: département and IDF x quarter x flat/house, sales count + price/m2 quartiles, no price under 10 sales (user) | Page 2 needs prices over time; the Release only had current 24-month figures. Aggregated, same privacy rule as D65. |
+| D70 | 2026-12-04 | **ipykernel + nbconvert** added to the dev group; EDA notebook at `notebooks/01_eda.ipynb`, outputs aggregated only (user) | Page 2's 3 findings come from a notebook. Not needed to run the app. Closes the open question on the notebook location. |
 | D21 | 2026-12-01 | Live URL checks are pytest tests marked `network`, excluded from `make test` | `make test` must stay offline and deterministic (CI); `uv run pytest -m network` re-checks sources on demand. |
 
 ## Open questions
 
 - **Install-time network dependency**: dbt-core 1.12 pulls `dbt-core-experimental-parser`, which downloads a wheel from GitHub during install. One install failed on a transient DNS error. CI caches uv downloads (`setup-uv` `enable-cache`); check it holds on the first runs.
-- **Notebook location**: `notebooks/01_eda.ipynb` (Phase 5) per the brief; not in the agreed top-level structure. Confirm when we get there.
 
 - **Géorisques licence**: the files.georisques.fr download URLs don't state a licence; the DRIEAT data.gouv.fr page for the same TRI objects says Licence Ouverte 2.0. Confirm on georisques.gouv.fr before launch.
 
