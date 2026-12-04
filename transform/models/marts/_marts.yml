@@ -155,11 +155,11 @@ models:
       - name: price_source
         description: commune | department.
       - name: p25_price_m2
-        description: 25th percentile of the area's price/m2.
+        description: 25th percentile of the area's price/m2; NULL below min_sales_for_median sales (no individual sale may be recoverable).
       - name: p75_price_m2
-        description: 75th percentile of the area's price/m2.
+        description: 75th percentile of the area's price/m2; NULL below min_sales_for_median sales.
       - name: median_surface_m2
-        description: Median surface sold in the area.
+        description: Median surface sold in the area; NULL below min_sales_for_median sales.
       - name: department_median_price_m2
         description: Département median price/m2.
       - name: window_start
