@@ -8,13 +8,15 @@ and keep only the 8 IDF départements in load_raw.py.
 Run: `uv run python -m ingestion.download_dvf`
 """
 
+import json
 import os
+from pathlib import Path
 
 from ingestion.config import MANIFEST_PATH, RAW_DIR
 from ingestion.fetch import LICENCE_OUVERTE, FileSource, download_sources, setup_logging
 
 _BASE = "https://static.data.gouv.fr/resources/demandes-de-valeurs-foncieres-geolocalisees"
-_FILES = {
+PINNED_FILES = {
     "2021s2": "20261020-113024/full-2021-s2.csv.gz",
     "2022": "20261020-114218/full-2022.csv.gz",
     "2023": "20261020-114336/full-2023.csv.gz",
@@ -22,6 +24,21 @@ _FILES = {
     "2025": "20261020-114721/full-2025.csv.gz",
     "2026s1": "20261020-114825/full-2026-s1.csv.gz",
 }
+
+
+def delivery_files(path: str | None = None) -> dict[str, str]:
+    """Files of the delivery to download: the pinned one, or another for refresh.yml.
+
+    Read from the JSON file named by VCL_DVF_FILES when not given (written by
+    `python -m ingestion.dvf_release`); otherwise the pinned delivery (D15).
+    """
+    path = os.environ.get("VCL_DVF_FILES", "") if path is None else path
+    if not path:
+        return dict(PINNED_FILES)
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+_FILES = delivery_files()
 
 
 def selected_periods(value: str | None = None) -> tuple[str, ...]:
