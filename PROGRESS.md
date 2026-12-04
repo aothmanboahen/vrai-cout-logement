@@ -8,6 +8,12 @@ Read at the start of every working session (working rule 2).
 
 Phase 0 — Setup, Phase 1 — Ingestion, Phase 2 — dbt modelling, Phase 3 — Commute engine: done (Phase 3 accepted and pushed 2026-12-04).
 
+### Phase 4 progress
+
+- Dagster graph (`orchestration/`): 9 downloads, 27 raw tables, every dbt seed/model, commute matrix (skipped when current), export. Sample run (94, 2024) green: 67 assets, export `mart_commute` 235 rows.
+- Workflows written: `ci.yml`, `docs.yml`, `refresh.yml` + shared action `sample-warehouse`. Not yet run on GitHub (needs push).
+- To do: push, green CI, enable GitHub Pages (ask user), first export Release (ask user), refresh dry run, Dagster graph screenshot in `docs/`.
+
 ### Phase 4 brief (user, 2026-12-04)
 
 Dagster assets for raw sources, all dbt models (dagster-dbt), commute matrix (reruns only when the GTFS date changes), model training, study, Parquet export. GitHub Actions: ci.yml (ruff, pytest, dbt build on a one-département one-year sample), refresh.yml (monthly + manual: if a new DVF release exists, rebuild, retrain, publish Parquet to a GitHub Release), docs.yml (dbt docs to GitHub Pages). DVF updates about twice a year: no daily runs, explained in the README. **Done when:** green CI badge; public dbt docs link; Dagster asset graph screenshot in docs/.
@@ -112,11 +118,17 @@ Staging (DVF, Filosofi, COG, housing, DPE, BDNB, Géorisques); `int_sales__resid
 | D56 | 2026-12-04 | Model training and the Line 14 study get their Dagster assets **in their own phases** (6 and 7), not as placeholders now (user) | The asset graph then shows only what exists; refresh.yml marks where retraining plugs in. |
 | D57 | 2026-12-04 | CI sample = **Val-de-Marne (94), DVF 2024**, downloaded live and cached (user) | Raw DVF cannot be committed to a public repo (licence), so CI downloads it. 94 mixes flats and houses, dense and quieter areas, so every model gets rows; 2024 is the latest full year. |
 | D58 | 2026-12-04 | The public Parquet release holds **aggregated tables only** (dim_commune, mart_commune_prices, mart_commute, mart_true_cost, mart_energy_benchmark); `fct_sales` is never published | DVF licence: no republication of individual sales. Aggregates per area are allowed. |
+| D59 | 2026-12-04 | refresh.yml rebuilds all of IDF **on a GitHub runner**, after removing unused preinstalled toolchains; a manual `dry_run` (default on) proves it fits before anything is published (user) | Fully automatic refresh. The build needs ~26 GB (18 GB raw, 7 GB DuckDB) vs 14 GB guaranteed; the run logs `df -h`. Risk: time, if BDNB downloads as slowly as locally (~1 MB/s for 2.5 GB of zips). |
+| D60 | 2026-12-04 | The commute matrix (`travel_times_<day>.parquet`) ships **in each export Release**; refresh.yml restores it from the last one. The first Release is published from a machine that has it, with the user's OK (user) | A runner cannot recompute it (12 GB Java heap, D52). It holds the same per area x hub numbers mart_commute already publishes, no DVF. |
+| D61 | 2026-12-04 | CI and refresh restore the **GTFS snapshot from the Release** `data-gtfs-idfm-2026-12-01` (SHA-256 checked) before `download_gtfs` | The live IDFM feed covers ~30 days and is not archived (D30): from about January 2027 a fresh download would no longer contain the reference day and `download_gtfs` would fail. |
+| D62 | 2026-12-04 | A DVF delivery is **new when no Release `export-dvf-<date>` exists**; its file URLs come from the data.gouv.fr API (`ingestion/dvf_release.py`) and reach `download_dvf` through `VCL_DVF_FILES`. Normal runs keep the pinned URLs (D15) | Idempotent check (a published delivery is never rebuilt twice) without editing code for each delivery. data.gouv.fr: frequency `semiannual`, DGFiP "mise à jour semestrielle, en avril et en octobre". |
+| D63 | 2026-12-04 | In Dagster, **dbt seeds depend on the raw tables** | `load_raw` deletes and recreates the DuckDB file; a seed built before it in the same run was wiped (`reference.job_hubs` missing). |
+| D64 | 2026-12-04 | The export manifest credits **OpenStreetMap contributors (ODbL)** and the IDFM GTFS (Licence Mobilités) | Travel times are computed on the OSM walking network; ODbL requires attribution. |
 | D21 | 2026-12-01 | Live URL checks are pytest tests marked `network`, excluded from `make test` | `make test` must stay offline and deterministic (CI); `uv run pytest -m network` re-checks sources on demand. |
 
 ## Open questions
 
-- **Install-time network dependency**: dbt-core 1.12 pulls `dbt-core-experimental-parser`, which downloads a wheel from GitHub during install. One install failed on a transient DNS error. CI (Phase 4) should cache uv downloads.
+- **Install-time network dependency**: dbt-core 1.12 pulls `dbt-core-experimental-parser`, which downloads a wheel from GitHub during install. One install failed on a transient DNS error. CI caches uv downloads (`setup-uv` `enable-cache`); check it holds on the first runs.
 - **Notebook location**: `notebooks/01_eda.ipynb` (Phase 5) per the brief; not in the agreed top-level structure. Confirm when we get there.
 
 - **Géorisques licence**: the files.georisques.fr download URLs don't state a licence; the DRIEAT data.gouv.fr page for the same TRI objects says Licence Ouverte 2.0. Confirm on georisques.gouv.fr before launch.

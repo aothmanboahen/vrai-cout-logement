@@ -1,5 +1,8 @@
 # Le vrai coût d'un logement
 
+[![ci](https://github.com/aothmanboahen/vrai-cout-logement/actions/workflows/ci.yml/badge.svg)](https://github.com/aothmanboahen/vrai-cout-logement/actions/workflows/ci.yml)
+[![dbt docs](https://img.shields.io/badge/dbt-docs-FF694B)](https://aothmanboahen.github.io/vrai-cout-logement/)
+
 **Enter your salary and where you work, and see where in Île-de-France you can really buy, ranked by the true 10-year cost of a home, not the sticker price.**
 
 > Two flats cost the same. One is 35 minutes from your job, the other 70, and one needs a €30,000 energy renovation. This app shows the real price.
@@ -45,6 +48,7 @@ make app     # launch the app locally
 | `make ingest` | Download the 7 open datasets and load them raw into DuckDB | Phase 1 |
 | `make transform` | Build and test the dbt models | Phase 2 |
 | `make commute` | Compute transit travel times to 5 job hubs | Phase 3 |
+| `make orchestrate` | Open the Dagster UI: the whole pipeline as one asset graph | Phase 4 |
 | `make app` | Launch the Streamlit app | Phase 5 |
 | `make train` | Train and evaluate the price model | Phase 6 |
 | `make study` | Run the Line 14 study | Phase 7 |
@@ -53,6 +57,14 @@ make app     # launch the app locally
 Steps not built yet exit with an error that names their phase, so `make all` never pretends the pipeline ran.
 
 **Contributing:** run `uv run pre-commit install` once so every commit is linted and checked for accidentally added data files or secrets.
+
+## Pipeline, CI and data freshness
+
+The pipeline is one [Dagster](orchestration/README.md) asset graph, from the downloads through dbt and the commute matrix to the public export. The [dbt docs](https://aothmanboahen.github.io/vrai-cout-logement/) show every model, column and test.
+
+- **CI** (`ci.yml`): on every push, lint, then the real pipeline (download, load, `dbt build`, tests) on a small sample: Val-de-Marne and the 2024 sales.
+- **Refresh** (`refresh.yml`): once a month, ask data.gouv.fr whether a new DVF delivery exists. If so, rebuild all of Île-de-France and publish the aggregated tables (Parquet) as a GitHub Release. Individual sales are never published.
+- **Why not daily?** DVF, the main source, is published twice a year, in April and October ([DGFiP on data.gouv.fr](https://www.data.gouv.fr/datasets/demandes-de-valeurs-foncieres/): *mise à jour semestrielle*). A daily run would rebuild the same data about 180 times a year for nothing. A monthly check costs one API call and picks up a new delivery within a month. The other sources are pinned snapshots that change only when we decide to update them.
 
 ## Repository structure
 

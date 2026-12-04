@@ -13,7 +13,7 @@
 UV ?= uv
 
 .DEFAULT_GOAL := help
-.PHONY: help ingest transform commute train study app test all
+.PHONY: help ingest transform commute orchestrate train study app test all
 
 help:
 	@echo vrai-cout-logement - available commands:
@@ -21,6 +21,7 @@ help:
 	@echo make ingest - Download the open datasets and rebuild data/dvf.duckdb raw tables [Phase 1]
 	@echo make transform - Build and test the dbt models: staging, intermediate, marts [Phase 2]
 	@echo make commute - Compute public-transport travel times to the 5 job hubs [Phase 3]
+	@echo make orchestrate - Open the Dagster UI: asset graph, runs, partial reruns [Phase 4]
 	@echo make train - Train and evaluate the price-per-m2 model [Phase 6]
 	@echo make study - Run the Line 14 difference-in-differences study [Phase 7]
 	@echo make app - Launch the Streamlit app locally [Phase 5]
@@ -47,6 +48,9 @@ transform:
 commute:
 	$(UV) run python -m commute.travel_times
 	$(UV) run dbt build --project-dir transform --profiles-dir transform --select mart_commute+
+
+orchestrate:
+	$(UV) run dagster dev -m orchestration.definitions
 
 train:
 	@echo make train: not implemented yet, see Phase 6 && exit 1
