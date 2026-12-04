@@ -428,8 +428,12 @@ def load_all(
     return counts
 
 
-def main() -> None:
-    """Rebuild data/dvf.duckdb from the files in data/raw and record the row counts."""
+def main() -> dict[str, dict[str, int]]:
+    """Rebuild data/dvf.duckdb from the files in data/raw and record the row counts.
+
+    Returns:
+        Row counts per raw table and source file (also shown by Dagster).
+    """
     setup_logging()
     loaded_at = utc_now()
     con = connect(WAREHOUSE_PATH, fresh=True)
@@ -442,6 +446,7 @@ def main() -> None:
     else:  # a sample run (CI) must not overwrite the full-scope counts in PROGRESS.md
         logger.info("sample run on %s: PROGRESS.md row counts left unchanged", SCOPE_DEPARTEMENTS)
     logger.info("DVF total: %d rows in raw.dvf_mutations", sum(counts["dvf_mutations"].values()))
+    return counts
 
 
 if __name__ == "__main__":

@@ -8,7 +8,7 @@
 -- file does not exist: the model then builds empty, with its final columns.
 -- A NULL time means the median trip is longer than the run's max time (4 h):
 -- no practical public-transport commute. It is kept, not invented (D51).
-{% set path = var('commute_output_dir') ~ '/travel_times_' ~ var('commute_reference_day') ~ '.parquet' %}
+{% set path = env_var('VCL_COMMUTE_OUTPUT_DIR', var('commute_output_dir')) ~ '/travel_times_' ~ var('commute_reference_day') ~ '.parquet' %}
 {% set file_exists = false %}
 {% if execute %}
     {% set found = run_query("select count(*) from glob('" ~ path ~ "')") %}

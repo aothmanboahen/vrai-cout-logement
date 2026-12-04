@@ -51,4 +51,4 @@ sources:
       - name: travel_times
         description: Median public-transport travel time (07:30-09:00 departures) per area and hub, for var('commute_reference_day').
         config:
-          external_location: "{{ var('commute_output_dir') }}/travel_times_{{ var('commute_reference_day') }}.parquet"
+          external_location: "{{ env_var('VCL_COMMUTE_OUTPUT_DIR', var('commute_output_dir')) }}/travel_times_{{ var('commute_reference_day') }}.parquet"
