@@ -118,6 +118,12 @@ jobs:
           gh release download "$last" --pattern "travel_times_*.parquet" --dir commute/output
           ls -l commute/output
 
+      # dagster-dbt reads the asset graph from target/manifest.json
+      - name: dbt deps and parse
+        run: |
+          uv run dbt deps --project-dir transform --profiles-dir transform
+          uv run dbt parse --project-dir transform --profiles-dir transform
+
       - name: Run the Dagster pipeline (downloads, raw, dbt, commute check, export)
         run: |
           mkdir -p "$DAGSTER_HOME"
