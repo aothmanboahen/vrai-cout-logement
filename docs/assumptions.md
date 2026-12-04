@@ -18,6 +18,16 @@ To change one for a run: `dbt build --vars '{loan_rate_annual: 0.04}'`.
 | `energy_shrinkage_strength` | 30 | Pseudo-count: an area with 30 effective DPEs is weighted half itself, half its département. A modelling choice, not a sourced figure. |
 | `energy_interval_z` | 1.96 | ~95% normal interval (approximate). |
 
+## Commute engine
+
+Not a dbt var: these are arguments of `python -m commute.travel_times` (see [`commute/README.md`](../commute/README.md)). Checked on **2026-12-04**.
+
+| Argument | Default | Source | Confidence |
+|---|---|---|---|
+| `--walking-speed` | 4.6 km/h | Bohannon RW (1997), "Comfortable and maximum walking speed of adults aged 20-79 years", *Age and Ageing* 26(1):15-19, doi:10.1093/ageing/26.1.15: mean comfortable speed 127.2-146.2 cm/s across age-sex groups; we take the slowest group (127.2 cm/s = 4.58 km/h). Values read in the abstract. r5py's default (3.6 km/h) is below every group. | High for the range; the choice of the slowest group is ours (conservative). |
+| `--max-hours` | 4 | Ours: beyond 4 h one way there is no practical commute (D51). | — |
+| `--start` / `--end` | 07:30 / 09:00 | Brief: every minute in the morning peak, median kept. | — |
+
 ## True 10-year cost
 
 | Var | Default | Source | Confidence |
