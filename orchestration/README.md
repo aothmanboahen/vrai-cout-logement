@@ -49,4 +49,4 @@ The sample run and the refresh restore the GTFS snapshot from the Release `data-
   gh release create export-dvf-<delivery date> data/export/* --title "..." --notes "..."
   ```
 
-- **Disk**: the full build needs ~26 GB; the job first removes unused preinstalled toolchains and logs `df -h` before and after.
+- **Disk**: the full build needs ~26 GB. GitHub guarantees 14 GB, but the runner of the first dry run had 87 GB free; the job stops early if less than 40 GB is free.
