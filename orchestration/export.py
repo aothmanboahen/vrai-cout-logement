@@ -21,6 +21,7 @@ EXPORT_TABLES: tuple[str, ...] = (
     "mart_commute",
     "mart_true_cost",
     "mart_energy_benchmark",
+    "mart_market_trends",  # per département x quarter (D69)
 )
 NEVER_EXPORTED: frozenset[str] = frozenset({"fct_sales"})  # one row per sale (DVF licence)
 

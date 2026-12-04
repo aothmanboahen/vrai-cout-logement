@@ -338,6 +338,52 @@ models:
       - name: communes
         description: Areas covered.
 
+  - name: mart_market_trends
+    description: >
+      Sales and price/m2 per quarter, per département and for all of Île-de-France,
+      flats and houses (app page 2, D69). Published: under min_sales_for_median
+      sales a quarter shows its count but no price (D65).
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [area_code, property_type, quarter_start]
+    columns:
+      - name: area_code
+        description: Département code, or IDF for the whole region.
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["75", "77", "78", "91", "92", "93", "94", "95", "IDF"]
+      - name: area_level
+        description: department | region.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["department", "region"]
+      - name: property_type
+        description: flat | house.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["flat", "house"]
+      - name: quarter_start
+        description: First day of the quarter.
+        tests:
+          - not_null
+      - name: sales_count
+        description: Sales in fct_sales that quarter.
+        tests:
+          - not_null
+      - name: median_price_m2
+        description: Median price/m2; NULL under min_sales_for_median sales.
+      - name: p25_price_m2
+        description: 25th percentile of price/m2; NULL under min_sales_for_median sales.
+      - name: p75_price_m2
+        description: 75th percentile of price/m2; NULL under min_sales_for_median sales.
+      - name: median_surface_m2
+        description: Median surface sold; NULL under min_sales_for_median sales.
+
   - name: audit_row_funnel
     description: Row counts from raw DVF to fct_sales, step by step.
     columns:
