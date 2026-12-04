@@ -8,6 +8,13 @@ Read at the start of every working session (working rule 2).
 
 Phase 0 to Phase 4: done (Phase 4 accepted 2026-12-04).
 
+### Phase 5 progress
+
+- `mart_market_trends` (D69) built and tested (360 rows, all cells ≥ 10 sales, reconciles with `fct_sales`); added to the export.
+- App (`app/`): 4 pages run locally on the export (`VCL_APP_DATA_DIR=data/export`), FR/EN; page 1 reproduces `mart_true_cost` exactly (test). EDA notebook `notebooks/01_eda.ipynb` (3 findings, recomputed live on page 2).
+- **Before the app runs from GitHub**: push, then a real `refresh.yml` run so the Release holds `mart_market_trends` and the double columns (D72). Ask the user.
+- Done-when check left to the user: a non-technical person explains page 1.
+
 ### Phase 5 brief (user, 2026-12-04)
 
 Streamlit, FR/EN toggle, data loaded from the latest GitHub Release Parquet with st.cache_data. Page 1 "Où puis-je vraiment acheter ?": inputs salary, deposit, rate, job hub, size, max commute; map coloured by true 10-year cost; top-10 communes with a stacked cost-breakdown bar and risk flags; "How is this calculated?" expander listing every assumption. Page 2 "Le marché": median price/m2 over time by département, sales volume, flats vs houses, 3 headline findings from an EDA notebook. Page 3 "Estimer un bien": estimate with range + SHAP explanation (Phase 6). Page 4 "L'effet métro": Phase 7 results. **Done when:** all 4 pages run locally; a non-technical person can explain page 1.
@@ -137,6 +144,9 @@ Staging (DVF, Filosofi, COG, housing, DPE, BDNB, Géorisques); `int_sales__resid
 | D68 | 2026-12-04 | App pages 3 (price estimate) and 4 (metro effect) are **placeholders** in Phase 5, filled in Phases 6 and 7 (user) | They need the model and the study; "all 4 pages run" is met honestly, as with D56. |
 | D69 | 2026-12-04 | New public mart **`mart_market_trends`**: département and IDF x quarter x flat/house, sales count + price/m2 quartiles, no price under 10 sales (user) | Page 2 needs prices over time; the Release only had current 24-month figures. Aggregated, same privacy rule as D65. |
 | D70 | 2026-12-04 | **ipykernel + nbconvert** added to the dev group; EDA notebook at `notebooks/01_eda.ipynb`, outputs aggregated only (user) | Page 2's 3 findings come from a notebook. Not needed to run the app. Closes the open question on the notebook location. |
+| D71 | 2026-12-04 | The app **recomputes the true cost** for the user's inputs from the published per-m² ingredients (`app/costs.py`), with assumptions read from `dbt_project.yml`; a test checks it reproduces `mart_true_cost` exactly on dbt's defaults | dbt computes one reference home, nearest hub, one salary; the user changes all of these. One source of assumptions, verified parity. Salary input is **net monthly** (what banks use; avoids a gross-to-net conversion). |
+| D72 | 2026-12-04 | `commute_money_eur`, `max_monthly_payment_eur` and `onre_fg_share` are cast to **double** | Constant-only arithmetic is DECIMAL in DuckDB, which Parquet readers get as Python `Decimal`: awkward for anyone using the Release. |
+| D73 | 2026-12-04 | App **light theme only**, chart colours from the dataviz reference palette (adjacent pairs colour-blind safe), a table view under each chart | Dark mode would need its own validated colours. Node is not installed, so the palette validator was not run: the documented, pre-validated palette is used unchanged. |
 | D21 | 2026-12-01 | Live URL checks are pytest tests marked `network`, excluded from `make test` | `make test` must stay offline and deterministic (CI); `uv run pytest -m network` re-checks sources on demand. |
 
 ## Open questions

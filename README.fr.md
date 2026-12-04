@@ -49,7 +49,7 @@ make app     # lance l'app en local
 | `make transform` | Construit et teste les modèles dbt | Phase 2 |
 | `make commute` | Calcule les temps de trajet en transports vers 5 pôles d'emploi | Phase 3 |
 | `make orchestrate` | Ouvre l'interface Dagster : tout le pipeline en un seul graphe d'assets | Phase 4 |
-| `make app` | Lance l'app Streamlit | Phase 5 |
+| `make app` | Lance l'app Streamlit (FR/EN) sur http://localhost:8501 | Phase 5 |
 | `make train` | Entraîne et évalue le modèle de prix | Phase 6 |
 | `make study` | Lance l'étude sur la ligne 14 | Phase 7 |
 | `make test` | Vérifie le code (ruff) et lance les tests (pytest) | dès maintenant |
