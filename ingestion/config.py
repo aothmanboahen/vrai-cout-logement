@@ -18,6 +18,28 @@ PROGRESS_PATH = REPO_ROOT / "PROGRESS.md"
 # Project scope: the 8 Île-de-France départements (codes are TEXT, rule 7).
 IDF_DEPARTEMENTS: tuple[str, ...] = ("75", "77", "78", "91", "92", "93", "94", "95")
 
+
+def scope_departements(value: str | None = None) -> tuple[str, ...]:
+    """Départements this run covers: all of IDF, or a subset for a sample run.
+
+    CI builds on one département (decision D57) by setting
+    VCL_DEPARTEMENTS=94; unset, the run covers all of Île-de-France.
+
+    Raises:
+        ValueError: A code is not an Île-de-France département.
+    """
+    raw = os.environ.get("VCL_DEPARTEMENTS", "") if value is None else value
+    if not raw.strip():
+        return IDF_DEPARTEMENTS
+    codes = tuple(code.strip() for code in raw.split(",") if code.strip())
+    unknown = sorted(set(codes) - set(IDF_DEPARTEMENTS))
+    if unknown:
+        raise ValueError(f"not Île-de-France départements: {unknown}")
+    return tuple(code for code in IDF_DEPARTEMENTS if code in codes)  # keep canonical order
+
+
+SCOPE_DEPARTEMENTS: tuple[str, ...] = scope_departements()
+
 # Generous Lambert-93 (EPSG:2154) rectangle around Île-de-France, used only to
 # avoid reading all of France from national shapefiles. Exact clipping to
 # communes happens later in dbt; this box just has to contain the region.

@@ -8,6 +8,8 @@ and keep only the 8 IDF départements in load_raw.py.
 Run: `uv run python -m ingestion.download_dvf`
 """
 
+import os
+
 from ingestion.config import MANIFEST_PATH, RAW_DIR
 from ingestion.fetch import LICENCE_OUVERTE, FileSource, download_sources, setup_logging
 
@@ -21,6 +23,25 @@ _FILES = {
     "2026s1": "20261020-114825/full-2026-s1.csv.gz",
 }
 
+
+def selected_periods(value: str | None = None) -> tuple[str, ...]:
+    """Periods this run downloads: all, or a subset such as "2024" for CI (D57).
+
+    Read from VCL_DVF_PERIODS (comma-separated keys of _FILES) when not given.
+
+    Raises:
+        ValueError: A period is not one of the published files.
+    """
+    raw = os.environ.get("VCL_DVF_PERIODS", "") if value is None else value
+    if not raw.strip():
+        return tuple(_FILES)
+    periods = tuple(p.strip() for p in raw.split(",") if p.strip())
+    unknown = sorted(set(periods) - set(_FILES))
+    if unknown:
+        raise ValueError(f"unknown DVF periods {unknown}; known: {list(_FILES)}")
+    return tuple(p for p in _FILES if p in periods)
+
+
 SOURCES: list[FileSource] = [
     FileSource(
         key=f"dvf_{period}",
@@ -29,6 +50,7 @@ SOURCES: list[FileSource] = [
         licence=LICENCE_OUVERTE,
     )
     for period, suffix in _FILES.items()
+    if period in selected_periods()
 ]
 
 

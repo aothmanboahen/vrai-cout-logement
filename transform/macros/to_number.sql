@@ -24,9 +24,23 @@
     end
 {%- endmacro %}
 
-{#- The 8 IDF département codes as a SQL list: '75','77',... -#}
+{#- The département codes of this run as a SQL list: '75','77',...
+    All 8 IDF départements (var idf_departements), or the subset in the
+    VCL_DEPARTEMENTS environment variable for a sample run, e.g. CI on 94
+    (decision D57). The same variable scopes the Python ingestion. -#}
 {% macro idf_departements_sql() -%}
-    {{ "'" ~ var('idf_departements') | join("','") ~ "'" }}
+    {%- set scope = env_var('VCL_DEPARTEMENTS', '') | trim -%}
+    {%- set codes = var('idf_departements') -%}
+    {%- if scope -%}
+        {%- set codes = [] -%}
+        {%- for code in scope.split(',') if code | trim -%}
+            {%- if code | trim not in var('idf_departements') -%}
+                {{ exceptions.raise_compiler_error("VCL_DEPARTEMENTS: " ~ code ~ " is not an Île-de-France département") }}
+            {%- endif -%}
+            {%- do codes.append(code | trim) -%}
+        {%- endfor -%}
+    {%- endif -%}
+    {{ "'" ~ codes | join("','") ~ "'" }}
 {%- endmacro %}
 
 {#- Heating energy in common categories, from ADEME ("Gaz naturel",

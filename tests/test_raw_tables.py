@@ -8,7 +8,8 @@ reason instead of failing: the offline unit tests cover the code itself.
 import duckdb
 import pytest
 
-from ingestion.config import IDF_DEPARTEMENTS, WAREHOUSE_PATH
+from ingestion import download_dvf
+from ingestion.config import SCOPE_DEPARTEMENTS, WAREHOUSE_PATH
 from ingestion.load_raw import EXPECTED_TABLES
 
 pytestmark = pytest.mark.skipif(
@@ -44,27 +45,27 @@ def test_raw_table_is_all_varchar_plus_lineage(con, table: str) -> None:
     assert set(types.values()) == {"VARCHAR"}
 
 
-def test_dvf_holds_exactly_the_eight_idf_departements(con) -> None:
+def test_dvf_holds_exactly_the_scope_departements(con) -> None:
     deps = {
         r[0]
         for r in con.execute("SELECT DISTINCT code_departement FROM raw.dvf_mutations").fetchall()
     }
-    assert deps == set(IDF_DEPARTEMENTS)
+    assert deps == set(SCOPE_DEPARTEMENTS)
 
 
-def test_dvf_has_every_yearly_file(con) -> None:
+def test_dvf_has_every_selected_yearly_file(con) -> None:
     files = con.execute("SELECT count(DISTINCT _source_file) FROM raw.dvf_mutations").fetchone()[0]
-    assert files == 6  # 2021 S2, 2022-2025, 2026 S1
+    assert files == len(download_dvf.selected_periods())  # full run: 2021 S2 ... 2026 S1
 
 
-def test_dpe_covers_every_idf_departement(con) -> None:
+def test_dpe_covers_every_scope_departement(con) -> None:
     deps = {
         r[0]
         for r in con.execute(
             "SELECT DISTINCT code_departement_ban FROM raw.dpe_logements"
         ).fetchall()
     }
-    assert deps == set(IDF_DEPARTEMENTS)
+    assert deps == set(SCOPE_DEPARTEMENTS)
 
 
 def test_commune_codes_keep_leading_zeros(con) -> None:

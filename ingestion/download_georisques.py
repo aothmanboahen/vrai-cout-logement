@@ -11,7 +11,7 @@ is extracted here.
 Run: `uv run python -m ingestion.download_georisques`
 """
 
-from ingestion.config import IDF_DEPARTEMENTS, MANIFEST_PATH, RAW_DIR
+from ingestion.config import MANIFEST_PATH, RAW_DIR, SCOPE_DEPARTEMENTS
 from ingestion.fetch import LICENCE_OUVERTE, FileSource, download_sources, setup_logging
 
 SOURCES: list[FileSource] = [
@@ -28,7 +28,7 @@ SOURCES: list[FileSource] = [
             path=f"georisques/tri_2020_sig_di_{dep}.zip",
             licence=LICENCE_OUVERTE,
         )
-        for dep in IDF_DEPARTEMENTS
+        for dep in SCOPE_DEPARTEMENTS
     ),
 ]
 

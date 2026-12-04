@@ -94,3 +94,22 @@ def test_dpe_schema_still_has_our_fields() -> None:
     schema = requests.get(url, timeout=60, headers={"User-Agent": USER_AGENT}).json()["schema"]
     live = {field["key"] for field in schema}
     assert set(ademe_dpe.DPE_FIELDS) <= live, set(ademe_dpe.DPE_FIELDS) - live
+
+
+def test_scope_defaults_to_all_of_idf_and_accepts_a_subset() -> None:
+    from ingestion.config import scope_departements
+
+    assert scope_departements("") == IDF_DEPARTEMENTS
+    assert scope_departements("94") == ("94",)
+    assert scope_departements(" 94,75 ") == ("75", "94")  # canonical order
+    with pytest.raises(ValueError, match="not Île-de-France"):
+        scope_departements("13")
+
+
+def test_dvf_periods_default_to_all_and_accept_a_subset() -> None:
+    from ingestion.download_dvf import _FILES, selected_periods
+
+    assert selected_periods("") == tuple(_FILES)
+    assert selected_periods("2024") == ("2024",)
+    with pytest.raises(ValueError, match="unknown DVF periods"):
+        selected_periods("1999")

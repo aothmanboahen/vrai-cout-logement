@@ -26,6 +26,7 @@ select
     cast(t.reference_day as date)   as reference_day
 from {{ source('commute', 'travel_times') }} as t
 join {{ ref('job_hubs') }} as h using (hub_id)
+where left(t.commune_code, 2) in ({{ idf_departements_sql() }})  -- run scope (CI sample: D57)
 {% else %}
 select
     cast(null as varchar)  as commune_code,

@@ -16,4 +16,4 @@ where (
         and DEP in ({{ idf_departements_sql() }})
         and COM <> '75056'
     )
-    or (TYPECOM = 'ARM' and COM like '751%')
+    or (TYPECOM = 'ARM' and COM like '751%' and '75' in ({{ idf_departements_sql() }}))

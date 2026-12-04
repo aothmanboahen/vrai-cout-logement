@@ -32,6 +32,7 @@ from ingestion.config import (
     IDF_DEPARTEMENTS,
     PROGRESS_PATH,
     RAW_DIR,
+    SCOPE_DEPARTEMENTS,
     WAREHOUSE_PATH,
 )
 from ingestion.fetch import setup_logging
@@ -82,7 +83,7 @@ CSV_TABLES: tuple[CsvTable, ...] = (
         "dvf/*.csv.gz",
         "Geo-DVF (Etalab, Oct 2026 delivery), Jul 2021-Jun 2026. Scope filter: "
         "code_departement in the 8 IDF départements. Otherwise untouched.",
-        keep_if_in=("code_departement", IDF_DEPARTEMENTS),
+        keep_if_in=("code_departement", SCOPE_DEPARTEMENTS),
     ),
     CsvTable(
         "dpe_logements",
@@ -436,7 +437,10 @@ def main() -> None:
         counts = load_all(con, RAW_DIR, loaded_at)
     finally:
         con.close()
-    write_row_counts(PROGRESS_PATH, counts, loaded_at)
+    if SCOPE_DEPARTEMENTS == IDF_DEPARTEMENTS:
+        write_row_counts(PROGRESS_PATH, counts, loaded_at)
+    else:  # a sample run (CI) must not overwrite the full-scope counts in PROGRESS.md
+        logger.info("sample run on %s: PROGRESS.md row counts left unchanged", SCOPE_DEPARTEMENTS)
     logger.info("DVF total: %d rows in raw.dvf_mutations", sum(counts["dvf_mutations"].values()))
 
 

@@ -7,7 +7,7 @@ Run: `uv run python -m ingestion.download_bdnb`
 """
 
 from ingestion.archive import extract_members
-from ingestion.config import IDF_DEPARTEMENTS, MANIFEST_PATH, RAW_DIR
+from ingestion.config import MANIFEST_PATH, RAW_DIR, SCOPE_DEPARTEMENTS
 from ingestion.fetch import LICENCE_OUVERTE, FileSource, download_sources, setup_logging
 
 MILLESIME = "2026-02-b"
@@ -38,7 +38,7 @@ def _source(dep: str) -> FileSource:
     )
 
 
-SOURCES: list[FileSource] = [_source(dep) for dep in IDF_DEPARTEMENTS]
+SOURCES: list[FileSource] = [_source(dep) for dep in SCOPE_DEPARTEMENTS]
 
 
 def main() -> None:
@@ -46,7 +46,7 @@ def main() -> None:
     setup_logging()
     zips = download_sources(SOURCES, raw_dir=RAW_DIR, manifest_path=MANIFEST_PATH)
     wanted = {f"{table}.csv" for table in TABLES}
-    for dep, zip_path in zip(IDF_DEPARTEMENTS, zips, strict=True):
+    for dep, zip_path in zip(SCOPE_DEPARTEMENTS, zips, strict=True):
         extract_members(
             zip_path, RAW_DIR / "bdnb" / "extracted" / f"dep{dep}", wanted, flatten=True
         )

@@ -22,7 +22,7 @@ from pathlib import Path
 
 import requests
 
-from ingestion.config import IDF_DEPARTEMENTS, RAW_DIR
+from ingestion.config import RAW_DIR, SCOPE_DEPARTEMENTS
 from ingestion.fetch import make_session, setup_logging
 
 logger = logging.getLogger(__name__)
@@ -227,7 +227,7 @@ def main() -> None:
     """Pull every IDF département not yet on disk (about 345 API calls in total)."""
     setup_logging()
     session = make_session()
-    for dep in IDF_DEPARTEMENTS:
+    for dep in SCOPE_DEPARTEMENTS:
         dest = RAW_DIR / "dpe" / f"dpe_logements_existants_{dep}.csv"
         if dest.exists():
             logger.info("skip (already downloaded): %s", dest.name)
