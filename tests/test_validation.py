@@ -86,3 +86,50 @@ def test_ten_journeys_cover_all_five_hubs() -> None:
         "marne_la_vallee",
         "roissy_cdg",
     }
+
+
+def test_journey_points_pair_each_origin_with_its_hub() -> None:
+    import geopandas as gpd
+
+    from commute.validation import journey_points
+
+    codes = sorted({code for code, _, _ in JOURNEYS})
+    origins = gpd.GeoDataFrame(
+        {"id": codes},
+        geometry=gpd.points_from_xy(range(len(codes)), [0] * len(codes)),
+        crs="EPSG:4326",
+    )
+    hub_ids = ["chatelet", "la_defense", "paris_saclay", "marne_la_vallee", "roissy_cdg"]
+    hubs = gpd.GeoDataFrame(
+        {"id": hub_ids}, geometry=gpd.points_from_xy([0] * 5, range(5)), crs="EPSG:4326"
+    )
+    starts, ends = journey_points(origins, hubs)
+
+    assert starts["id"].tolist() == [f"j{n}" for n in range(1, 11)]
+    assert ends["id"].tolist() == [f"h{n}" for n in range(1, 11)]  # distinct from origins
+    # journey 10 starts at Provins (77379) and ends at Chatelet
+    assert starts.geometry[9].x == codes.index("77379")
+    assert ends.geometry[9].y == hub_ids.index("chatelet")
+
+
+def test_platforms_near_keeps_only_close_platforms() -> None:
+    from commute.validation import platforms_near
+
+    stops = pd.DataFrame(
+        {
+            "stop_id": ["near", "station", "far"],
+            "stop_lat": ["48.8620", "48.8617", "48.8700"],  # ~30 m, 0 m, ~920 m north
+            "stop_lon": ["2.3470", "2.3470", "2.3470"],
+            "location_type": ["0", "1", "0"],
+        }
+    )
+    kept = platforms_near(stops, 2.3470, 48.8617, 300)
+    assert kept["stop_id"].tolist() == ["near"]  # the station (type 1) and far stop dropped
+    assert kept["distance_m"].iloc[0] == pytest.approx(33, abs=2)
+
+
+def test_table_shows_before_column_when_present() -> None:
+    sheet = _sheet([18, 132]).assign(engine_0815_walk36_minutes=[21, 133])
+    table = markdown_table(compare(sheet))
+    assert "Before D54, walk 3.6 km/h" in table
+    assert "| 18 | 18 | +0 | ✅ | 21 (+3) |" in table
