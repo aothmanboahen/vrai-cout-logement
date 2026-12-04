@@ -15,6 +15,7 @@ Phase 0 — Setup, Phase 1 — Ingestion, Phase 2 — dbt modelling, Phase 3 —
 - First export Release `export-dvf-2026-10-20` (D58, D60, after removing the small-sample leak D65). Insee mirror Release `data-insee-2026-12` (D66).
 - `refresh.yml` dry run on full IDF: **green in 1 h 21 min** (6 h limit); ~25 GB used, 62 GB left; final `dbt test` 114/114; nothing published. Its export matches the Release except: floating-point noise (~1e-11), 9,005 newer DPEs from the live ADEME API, and 2 boundary sales (fixed, D67).
 - Dagster asset graph: `docs/dagster_asset_graph.png`.
+- **Real refresh run (user, 2026-12-04)**: `force` on, `dry_run` off, green in 43 min; the workflow itself replaced the 7 files of `export-dvf-2026-10-20` (publish path proven). Checked after download: same row counts, D67 applied (94017: 639, 94034: 429 flats), no small-sample leak, commute matrix identical. Not yet proven: the monthly cron (first 2027-01-03) and a genuinely new delivery (~April 2027).
 
 ### Phase 4 brief (user, 2026-12-04)
 
