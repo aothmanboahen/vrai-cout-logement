@@ -1,0 +1,151 @@
+# Monthly check for a new Geo-DVF delivery; when one appears, rebuild the whole
+# Île-de-France pipeline and publish the aggregated Parquet to a GitHub Release.
+#
+# Why monthly and not daily: Etalab publishes DVF about twice a year (April and
+# October). A daily run would rebuild identical data ~180 times a year. A
+# monthly check costs one API call when nothing changed, and a new delivery is
+# picked up within a month.
+#
+# The check is idempotent: a delivery is "new" when no Release
+# export-dvf-<delivery date> exists yet.
+name: refresh
+
+on:
+  schedule:
+    - cron: "23 5 3 * *" # 05:23 UTC on the 3rd of each month
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Rebuild even if the latest delivery already has a Release
+        type: boolean
+        default: false
+      dry_run:
+        description: Build and keep the export as a workflow artifact, publish nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      delivery: ${{ steps.latest.outputs.delivery }}
+      tag: ${{ steps.release.outputs.tag }}
+      rebuild: ${{ steps.release.outputs.rebuild }}
+      files: ${{ steps.release.outputs.files }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: Latest delivery on data.gouv.fr
+        id: latest
+        run: uv run python -m ingestion.dvf_release --out dvf_files.json
+      - name: Is it already released?
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DELIVERY: ${{ steps.latest.outputs.delivery }}
+          FORCE: ${{ inputs.force || false }}
+        run: |
+          tag="export-dvf-${DELIVERY}"
+          if gh release view "$tag" > /dev/null 2>&1; then exists=true; else exists=false; fi
+          if [[ "$exists" == false || "$FORCE" == true ]]; then rebuild=true; else rebuild=false; fi
+          echo "Release $tag exists: $exists; rebuild: $rebuild" | tee -a "$GITHUB_STEP_SUMMARY"
+          {
+            echo "tag=$tag"
+            echo "rebuild=$rebuild"
+            echo "files=$(jq -c . dvf_files.json)"
+          } >> "$GITHUB_OUTPUT"
+
+  rebuild:
+    needs: check
+    if: needs.check.outputs.rebuild == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    permissions:
+      contents: write # create the Release
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VCL_DVF_FILES: ${{ github.workspace }}/dvf_files.json
+      DAGSTER_HOME: ${{ github.workspace }}/dagster_home
+    steps:
+      - uses: actions/checkout@v7
+
+      # The full IDF build needs ~26 GB (18 GB raw files + 7 GB DuckDB); the
+      # runner guarantees 14 GB. Preinstalled toolchains we never use go first.
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force > /dev/null
+          df -h /
+
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+
+      - name: Delivery files for download_dvf
+        env:
+          FILES: ${{ needs.check.outputs.files }}
+        run: printf '%s\n' "$FILES" > "$VCL_DVF_FILES" && cat "$VCL_DVF_FILES"
+
+      - name: Restore the GTFS snapshot (the live feed is not archived)
+        run: bash .github/scripts/restore_gtfs_snapshot.sh
+
+      # r5py needs ~12 GB of Java heap (D52): the matrix only changes with the
+      # GTFS day, so it is taken from the last export Release, not recomputed.
+      - name: Restore the commute matrix from the last export Release
+        run: |
+          last=$(gh release list --limit 100 --json tagName \
+            --jq '[.[].tagName | select(startswith("export-dvf-"))] | sort | last // empty')
+          if [[ -z "$last" ]]; then
+            echo "::error::No export-dvf-* Release holds the commute matrix yet. Publish the first one from a machine that has commute/output (orchestration/README.md)."
+            exit 1
+          fi
+          gh release download "$last" --pattern "travel_times_*.parquet" --dir commute/output
+          ls -l commute/output
+
+      - name: Run the Dagster pipeline (downloads, raw, dbt, commute check, export)
+        run: uv run dagster job execute -m orchestration.definitions -j full_pipeline
+
+      # Dagster splits dbt around the commute matrix, so tests spanning both
+      # sides run here, on the finished warehouse.
+      - name: dbt test on the whole warehouse
+        run: uv run dbt test --project-dir transform --profiles-dir transform
+
+      # Phase 6 (D56): the price model joins the Dagster graph, so the job above
+      # retrains it; nothing to add here.
+
+      - name: Disk used
+        if: always()
+        run: df -h / && du -sh data/raw data/dvf.duckdb || true
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: export-${{ needs.check.outputs.tag }}
+          path: data/export
+          retention-days: 30
+
+      - name: Publish the Release
+        if: ${{ !inputs.dry_run }}
+        env:
+          TAG: ${{ needs.check.outputs.tag }}
+          DELIVERY: ${{ needs.check.outputs.delivery }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" data/export/* --clobber
+          else
+            gh release create "$TAG" data/export/* \
+              --title "Data: aggregates for the DVF delivery of $DELIVERY" \
+              --notes "Aggregated tables per area (Parquet) built from the Geo-DVF delivery of $DELIVERY and the other open datasets listed in docs/sources.md. Individual sales are not included (DVF licence). See manifest.json for row counts and attributions."
+          fi

@@ -1,0 +1,70 @@
+name: Sample warehouse
+description: >
+  Install the project, download the CI sample (Val-de-Marne 94, DVF 2024,
+  decision D57) and build data/dvf.duckdb with dbt. The raw files are cached:
+  downloads skip files already on disk, so the open-data servers are only hit
+  when a download script changes.
+
+inputs:
+  docs:
+    description: Also run `dbt docs generate` (site files in transform/target).
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@v10
+      with:
+        enable-cache: true
+
+    - name: Install Python and the locked dependencies
+      shell: bash
+      run: uv sync --frozen
+
+    # National files (census, Filosofi grid, clay-risk map) weigh ~1 GB zipped:
+    # cache them instead of downloading them on every push.
+    - name: Restore the raw sample files
+      uses: actions/cache@v6
+      with:
+        path: data/raw
+        key: raw-sample-94-2024-${{ hashFiles('ingestion/download_*.py', 'ingestion/config.py', 'ingestion/fetch.py', 'ingestion/archive.py') }}
+
+    - name: Restore the GTFS snapshot (the live feed is not archived)
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: bash .github/scripts/restore_gtfs_snapshot.sh
+
+    # download_osm is skipped: the OSM extract only feeds r5py (commute matrix),
+    # which is not recomputed in CI (~12 GB of Java heap, D52).
+    - name: Download the sample (skips cached files)
+      shell: bash
+      env:
+        VCL_DEPARTEMENTS: "94"
+        VCL_DVF_PERIODS: "2024"
+      run: |
+        for source in dvf dpe bdnb georisques insee insee_grid admin_express gtfs; do
+          uv run python -m "ingestion.download_${source}"
+        done
+
+    - name: Load the raw tables
+      shell: bash
+      env:
+        VCL_DEPARTEMENTS: "94"
+        VCL_DVF_PERIODS: "2024"
+      run: uv run python -m ingestion.load_raw
+
+    - name: dbt build on the sample (every model, seed and test)
+      shell: bash
+      env:
+        VCL_DEPARTEMENTS: "94"
+      run: |
+        uv run dbt deps --project-dir transform --profiles-dir transform
+        uv run dbt build --project-dir transform --profiles-dir transform
+
+    - name: dbt docs generate
+      if: inputs.docs == 'true'
+      shell: bash
+      env:
+        VCL_DEPARTEMENTS: "94"
+      run: uv run dbt docs generate --project-dir transform --profiles-dir transform
