@@ -112,8 +112,9 @@ costs as (
         *,
         reference_surface_m2 * median_price_m2                                       as purchase_price_eur,
         reference_surface_m2 * median_price_m2 * {{ var('buying_costs_share_existing') }} as buying_costs_eur,
-        {{ var('horizon_years') }} * {{ var('navigo_monthly_eur') }} * {{ var('navigo_paid_months_per_year') }}
-            * (1 - {{ var('employer_transit_reimbursement_share') }})                as commute_money_eur,
+        -- ::double: constant-only arithmetic is DECIMAL in DuckDB, read as Decimal from Parquet
+        ({{ var('horizon_years') }} * {{ var('navigo_monthly_eur') }} * {{ var('navigo_paid_months_per_year') }}
+            * (1 - {{ var('employer_transit_reimbursement_share') }}))::double        as commute_money_eur,
         -- 2 one-way trips per working day
         case when best_hub_minutes is not null
              then {{ var('horizon_years') }} * {{ var('commute_days_per_year') }} * 2 * best_hub_minutes / 60
@@ -127,7 +128,7 @@ costs as (
 
 affordability as (
     select
-        {{ var('net_salary_eur_month') }} * {{ var('max_debt_ratio') }}              as max_monthly_payment_eur,
+        ({{ var('net_salary_eur_month') }} * {{ var('max_debt_ratio') }})::double    as max_monthly_payment_eur,
         {{ var('net_salary_eur_month') }} * {{ var('max_debt_ratio') }}
             * (1 - pow(1 + {{ var('loan_rate_annual') }} / 12, -12 * {{ var('loan_years') }}))
             / ({{ var('loan_rate_annual') }} / 12)                                    as max_loan_eur

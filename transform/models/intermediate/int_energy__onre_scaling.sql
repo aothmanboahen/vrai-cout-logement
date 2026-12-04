@@ -15,7 +15,7 @@ raw_dpe as (
 )
 
 select
-    {{ var('onre_idf_fg_share') }}                                                as onre_fg_share,
+    {{ var('onre_idf_fg_share') }}::double                                        as onre_fg_share,
     (select raw_dpe_fg_share from raw_dpe)                                        as raw_dpe_fg_share,
     sum(fg_share_reweighted_unshrunk * main_residences) / sum(main_residences)    as reweighted_fg_share,
     sum(fg_share * main_residences) / sum(main_residences)                        as model_fg_share,
