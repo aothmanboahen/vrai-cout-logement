@@ -47,6 +47,16 @@ HUBS_CSV = REPO_ROOT / "transform" / "seeds" / "job_hubs.csv"
 OUTPUT_DIR = REPO_ROOT / "commute" / "output"
 ORIGINS_TABLE = "intermediate.int_commune__population_centre"
 
+# Walking speed, km/h (decision D54). r5py's default is 3.6 km/h, below every
+# group of the reference study: Bohannon RW (1997), "Comfortable and maximum
+# walking speed of adults aged 20-79 years: reference values and determinants",
+# Age and Ageing 26(1):15-19, doi:10.1093/ageing/26.1.15. Mean comfortable
+# speed ranged from 127.2 cm/s (women in their seventies) to 146.2 cm/s (men
+# in their forties), i.e. 4.6-5.3 km/h. We take the slowest group mean,
+# 127.2 cm/s = 4.58 km/h, rounded to 4.6: conservative, and chosen from the
+# source, not from the planner check (which used it afterwards).
+WALKING_SPEED_KMH = 4.6
+
 
 @dataclass(frozen=True)
 class DepartureWindow:
@@ -199,6 +209,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--start", default="07:30")
     parser.add_argument("--end", default="09:00")
     parser.add_argument("--max-hours", type=float, default=4.0, help="longest trip kept")
+    parser.add_argument(
+        "--walking-speed", type=float, default=WALKING_SPEED_KMH, help="km/h (see D54)"
+    )
     parser.add_argument("--batch-size", type=int, default=100, help="origins per saved batch")
     args, _unknown = parser.parse_known_args(argv)  # unknown args (e.g. --max-memory) go to r5py
 
@@ -229,7 +242,8 @@ def main(argv: list[str] | None = None) -> int:
             args.gtfs, args.day, day_feed, work_dir=DATA_DIR / "interim" / "gtfs" / "_work"
         )
     network = r5py.TransportNetwork(args.osm, [day_feed])  # cached by r5py after first build
-    batch_dir = OUTPUT_DIR / "_batches" / args.day.isoformat()
+    # one folder per day AND walking speed, so a resumed run never mixes speeds
+    batch_dir = OUTPUT_DIR / "_batches" / f"{args.day.isoformat()}_walk{args.walking_speed}"
     batch_dir.mkdir(parents=True, exist_ok=True)
     parts = batches(origins, args.batch_size)
     for number, batch in enumerate(parts, start=1):
@@ -247,6 +261,7 @@ def main(argv: list[str] | None = None) -> int:
             percentiles=[50],
             transport_modes=[r5py.TransportMode.TRANSIT, r5py.TransportMode.WALK],
             max_time=timedelta(hours=args.max_hours),
+            speed_walking=args.walking_speed,
             snap_to_network=True,
         )
         pd.DataFrame(matrix).to_parquet(batch_path, index=False)
@@ -272,6 +287,7 @@ def main(argv: list[str] | None = None) -> int:
             "gtfs_day_feed": day_feed.name,
             "osm_file": args.osm.name,
             "max_hours": str(args.max_hours),
+            "walking_speed_kmh": str(args.walking_speed),
             "computed_at_utc": datetime.now(UTC).isoformat(timespec="seconds"),
         },
     )
