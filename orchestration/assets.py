@@ -193,11 +193,15 @@ def commute_travel_times(context: dg.AssetExecutionContext) -> dg.MaterializeRes
 
 @dg.asset(
     key=["export", "parquet"],
-    deps=[get_asset_key_for_model([dbt_models], table) for table in EXPORT_TABLES],
+    deps=[
+        *(get_asset_key_for_model([dbt_models], table) for table in EXPORT_TABLES),
+        ["commute", "travel_times"],
+    ],
     group_name="export",
     kinds={"parquet"},
 )
 def export_parquet() -> dg.MaterializeResult:
-    """Aggregated marts as Parquet in data/export/ (D58), published by refresh.yml."""
-    counts = export_marts(WAREHOUSE_PATH, EXPORT_DIR)
+    """Aggregated marts and the commute matrix in data/export/ (D58), released by refresh.yml."""
+    matrix = OUTPUT_DIR / f"travel_times_{REFERENCE_DAY.isoformat()}.parquet"
+    counts = export_marts(WAREHOUSE_PATH, EXPORT_DIR, extra_files=(matrix,))
     return dg.MaterializeResult(metadata={f"rows_{t}": n for t, n in counts.items()})

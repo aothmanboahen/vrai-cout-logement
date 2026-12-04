@@ -72,14 +72,21 @@ def warehouse(tmp_path: Path) -> Path:
 
 def test_export_writes_only_aggregated_marts(warehouse: Path, tmp_path: Path) -> None:
     out = tmp_path / "export"
-    counts = export_marts(warehouse, out)
+    matrix = tmp_path / "travel_times_2026-12-08.parquet"
+    _matrix(matrix, "2026-12-08", 4.6)
+    counts = export_marts(warehouse, out, extra_files=(matrix,))
 
     assert counts == dict.fromkeys(EXPORT_TABLES, 1)
     written = {p.name for p in out.iterdir()}
-    assert written == {f"{t}.parquet" for t in EXPORT_TABLES} | {"manifest.json"}
+    assert written == {f"{t}.parquet" for t in EXPORT_TABLES} | {
+        "manifest.json",
+        matrix.name,  # restored from the Release by the next refresh (D52)
+    }
     assert "fct_sales.parquet" not in written  # one row per sale: never published (D58)
     manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["tables"] == counts
+    assert manifest["files"] == [matrix.name]
+    assert "OpenStreetMap contributors" in manifest["licence_note"]  # ODbL attribution
 
 
 def test_export_refuses_sale_level_table(warehouse: Path, tmp_path: Path) -> None:
@@ -107,7 +114,9 @@ def test_asset_graph_links_the_whole_pipeline() -> None:
         "intermediate/int_commune__population_centre",
     }
     assert "commute/travel_times" in parents("marts", "mart_commute")
-    assert parents("export", "parquet") == {f"marts/{t}" for t in EXPORT_TABLES}
+    assert parents("export", "parquet") == {f"marts/{t}" for t in EXPORT_TABLES} | {
+        "commute/travel_times"
+    }
     # load_raw recreates the warehouse file: seeds must be built after it
     assert {f"raw/{t}" for t in RAW_TABLES} <= parents("reference", "job_hubs")
     assert defs.resolve_job_def("full_pipeline")  # resolves despite dbt -> commute -> dbt

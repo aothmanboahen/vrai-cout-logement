@@ -2,10 +2,13 @@
 
 Only tables aggregated per area leave the warehouse. `fct_sales` (one row per
 sale) is never exported: the DVF licence forbids republishing individual
-sales. The export is what refresh.yml attaches to a GitHub Release.
+sales. The export is what refresh.yml attaches to a GitHub Release, with the
+commute matrix: the next refresh restores it from there, since a GitHub runner
+cannot recompute it (D52).
 """
 
 import json
+import shutil
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -23,7 +26,10 @@ NEVER_EXPORTED: frozenset[str] = frozenset({"fct_sales"})  # one row per sale (D
 
 
 def export_marts(
-    warehouse: Path, out_dir: Path, tables: tuple[str, ...] = EXPORT_TABLES
+    warehouse: Path,
+    out_dir: Path,
+    tables: tuple[str, ...] = EXPORT_TABLES,
+    extra_files: tuple[Path, ...] = (),
 ) -> dict[str, int]:
     """Write each table of schema `marts` to `<out_dir>/<table>.parquet`, plus a manifest.
 
@@ -31,6 +37,7 @@ def export_marts(
         warehouse: The DuckDB database built by dbt.
         out_dir: Folder for the Parquet files and `manifest.json`.
         tables: Mart tables to export.
+        extra_files: Files copied as they are (the commute matrix Parquet).
 
     Returns:
         Row count per exported table.
@@ -51,12 +58,17 @@ def export_marts(
             counts[table] = con.execute(f"select count(*) from marts.{table}").fetchall()[0][0]
     finally:
         con.close()
+    for path in extra_files:
+        shutil.copy2(path, out_dir / path.name)
     manifest = {
         "exported_at_utc": datetime.now(UTC).isoformat(timespec="seconds"),
         "tables": counts,
+        "files": sorted(path.name for path in extra_files),
         "licence_note": (
             "Aggregates derived from DVF (DGFiP, Etalab), ADEME DPE, BDNB, Insee, IGN, IDFM "
-            "and Géorisques open data. Individual sales are not included."
+            "and Géorisques open data. Individual sales are not included. Travel times use "
+            "the IDFM GTFS (Licence Mobilités) and OpenStreetMap data, © OpenStreetMap "
+            "contributors, ODbL."
         ),
     }
     (out_dir / "manifest.json").write_text(
