@@ -4,9 +4,18 @@ Read at the start of every working session (working rule 2).
 
 ## Current phase
 
-**Phase 3 — Commute engine** · started 2026-12-02 · status: **in progress**
+**Phase 4 — Orchestration and CI** · started 2026-12-04 · status: **in progress**
 
-Phase 0 — Setup, Phase 1 — Ingestion, Phase 2 — dbt modelling: done (Phase 2 accepted 2026-12-02 when Phase 3 was requested).
+Phase 0 — Setup, Phase 1 — Ingestion, Phase 2 — dbt modelling, Phase 3 — Commute engine: done (Phase 3 accepted and pushed 2026-12-04).
+
+### Phase 4 brief (user, 2026-12-04)
+
+Dagster assets for raw sources, all dbt models (dagster-dbt), commute matrix (reruns only when the GTFS date changes), model training, study, Parquet export. GitHub Actions: ci.yml (ruff, pytest, dbt build on a one-département one-year sample), refresh.yml (monthly + manual: if a new DVF release exists, rebuild, retrain, publish Parquet to a GitHub Release), docs.yml (dbt docs to GitHub Pages). DVF updates about twice a year: no daily runs, explained in the README. **Done when:** green CI badge; public dbt docs link; Dagster asset graph screenshot in docs/.
+
+### Phase 3 results
+
+- Every area has, for each of the 5 hubs, a median time (6,116 pairs) or the status `over_max_time` (309 pairs, 106 villages, 0.4% of the population): D51.
+- Planner check at 08:15: **8/10 within ±5 min** (mean |diff| 5.4 min) after setting the walking speed from a cited source (D53, D54); the two misses are faster than the planner's first result.
 
 ### Phase 3 brief (user, 2026-12-02)
 
@@ -100,6 +109,9 @@ Staging (DVF, Filosofi, COG, housing, DPE, BDNB, Géorisques); `int_sales__resid
 | D53 | 2026-12-03 | Validation split in two (user): **A. engine check** = r5py for one departure at 08:15 vs planner arrival − 08:15 (pass/fail ±5 min); **B.** our median vs the planner's duration, information only. Planner = Bonjour RATP (IDFM data), first result | Comparing a median that includes waiting with a best-case duration measured two different things (2/10 passed). Result A: **6/10 within ±5 min**, mean |diff| 7.4 min. Journeys 4, 6, 8 too slow (+15, +12, +9), not yet explained; journey 5 −16 because the planner's first result is not its fastest. |
 | D54 | 2026-12-04 | Walking speed **4.6 km/h** instead of r5py's default 3.6 (user, option A): slowest group mean of comfortable speed in Bohannon (1997), *Age and Ageing* 26:15-19 | Diagnosis (probe.csv): journeys 4, 6, 8 were 9-15 min too slow at 08:15 because of long walks at 3.6 km/h; the hub point was not the cause. Speed chosen from the source, not from the test. Full matrix recomputed in a Codespace: engine check **6/10 → 8/10** within ±5 min (mean |diff| 7.4 → 5.4); > 4 h pairs 435 → 309 (106 villages, 0.4% of population). Remaining misses (journeys 2, 5) are both faster than the planner's first result. 3.6 km/h matrix kept in commute/output/archive/. r5py DetailedItineraries ran out of a 10-12 GB heap even for one journey, so legs were not listed. |
 | D55 | 2026-12-04 | **dagster-webserver==1.13.31** added as a dev dependency (user) | Gives the `dagster dev` web UI: asset graph (Phase 4 screenshot), run monitoring, partial reruns. Pinned to the same version as dagster (released together). Does not change pipeline results. |
+| D56 | 2026-12-04 | Model training and the Line 14 study get their Dagster assets **in their own phases** (6 and 7), not as placeholders now (user) | The asset graph then shows only what exists; refresh.yml marks where retraining plugs in. |
+| D57 | 2026-12-04 | CI sample = **Val-de-Marne (94), DVF 2024**, downloaded live and cached (user) | Raw DVF cannot be committed to a public repo (licence), so CI downloads it. 94 mixes flats and houses, dense and quieter areas, so every model gets rows; 2024 is the latest full year. |
+| D58 | 2026-12-04 | The public Parquet release holds **aggregated tables only** (dim_commune, mart_commune_prices, mart_commute, mart_true_cost, mart_energy_benchmark); `fct_sales` is never published | DVF licence: no republication of individual sales. Aggregates per area are allowed. |
 | D21 | 2026-12-01 | Live URL checks are pytest tests marked `network`, excluded from `make test` | `make test` must stay offline and deterministic (CI); `uv run pytest -m network` re-checks sources on demand. |
 
 ## Open questions
