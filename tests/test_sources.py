@@ -16,7 +16,7 @@ from ingestion import (
     download_osm,
 )
 from ingestion import download_dpe as ademe_dpe
-from ingestion.config import IDF_DEPARTEMENTS, USER_AGENT
+from ingestion.config import IDF_DEPARTEMENTS, SCOPE_DEPARTEMENTS, USER_AGENT, scope_departements
 
 SCRIPTS = {
     "dvf": download_dvf,
@@ -57,15 +57,18 @@ def test_each_script_saves_under_its_own_folder(folder, module) -> None:
     assert all(src.path.startswith(f"{folder}/") for src in module.SOURCES)
 
 
-def test_every_departement_has_bdnb_and_tri() -> None:
-    assert {s.key for s in download_bdnb.SOURCES} == {f"bdnb_{d}" for d in IDF_DEPARTEMENTS}
+def test_every_departement_in_scope_has_bdnb_and_tri() -> None:
+    # all 8 IDF départements by default; only the sample's in CI (D57)
+    assert scope_departements("") == IDF_DEPARTEMENTS
+    assert {s.key for s in download_bdnb.SOURCES} == {f"bdnb_{d}" for d in SCOPE_DEPARTEMENTS}
     tri = {s.key for s in download_georisques.SOURCES if "tri" in s.key}
-    assert tri == {f"georisques_tri_{d}" for d in IDF_DEPARTEMENTS}
+    assert tri == {f"georisques_tri_{d}" for d in SCOPE_DEPARTEMENTS}
 
 
 def test_dvf_covers_five_rolling_years() -> None:
+    assert list(download_dvf.PINNED_FILES) == ["2021s2", "2022", "2023", "2024", "2025", "2026s1"]
     keys = [s.key for s in download_dvf.SOURCES]
-    assert keys == ["dvf_2021s2", "dvf_2022", "dvf_2023", "dvf_2024", "dvf_2025", "dvf_2026s1"]
+    assert keys == [f"dvf_{p}" for p in download_dvf.selected_periods()]  # all, or CI's sample
 
 
 def test_user_agent_carries_no_personal_data() -> None:
