@@ -1,0 +1,94 @@
+"""Load the app's tables from the latest export Release on GitHub.
+
+The app never reads the warehouse: it uses the same aggregated Parquet files
+anyone can download (D58), from the newest `export-dvf-<date>` Release. Set
+VCL_APP_DATA_DIR to read a local folder instead (e.g. data/export, offline).
+"""
+
+import io
+import json
+import os
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+import requests
+import shapely
+import streamlit as st
+
+from ingestion.config import USER_AGENT
+
+REPO = "aothmanboahen/vrai-cout-logement"
+RELEASE_PREFIX = "export-dvf-"
+TABLES = (
+    "dim_commune",
+    "mart_true_cost",
+    "mart_commute",
+    "mart_market_trends",
+    "mart_energy_benchmark",
+)
+CACHE_SECONDS = 6 * 3600  # a new Release appears at most twice a year
+
+
+def latest_release(releases: list[dict[str, Any]]) -> dict[str, Any]:
+    """The newest published export Release (tags sort by date: export-dvf-YYYY-MM-DD).
+
+    Raises:
+        LookupError: No export Release is published.
+    """
+    exports = [
+        r
+        for r in releases
+        if r["tag_name"].startswith(RELEASE_PREFIX)
+        and not r.get("draft")
+        and not r.get("prerelease")
+    ]
+    if not exports:
+        raise LookupError(f"no {RELEASE_PREFIX}* Release in {REPO}")
+    return max(exports, key=lambda r: r["tag_name"])
+
+
+def _get(url: str) -> requests.Response:
+    response = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=60)
+    response.raise_for_status()
+    return response
+
+
+@st.cache_data(ttl=CACHE_SECONDS, show_spinner=False)
+def load_tables() -> tuple[dict[str, pd.DataFrame], dict[str, Any]]:
+    """Every table the app uses, plus the Release's manifest (date, licence note)."""
+    local = os.environ.get("VCL_APP_DATA_DIR")
+    if local:
+        folder = Path(local)
+        tables = {t: pd.read_parquet(folder / f"{t}.parquet") for t in TABLES}
+        manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+        manifest["release"] = f"local: {folder}"
+        return tables, manifest
+
+    release = latest_release(
+        _get(f"https://api.github.com/repos/{REPO}/releases?per_page=100").json()
+    )
+    assets = {a["name"]: a["browser_download_url"] for a in release["assets"]}
+    tables = {t: pd.read_parquet(io.BytesIO(_get(assets[f"{t}.parquet"]).content)) for t in TABLES}
+    manifest = _get(assets["manifest.json"]).json()
+    manifest["release"] = release["tag_name"]
+    return tables, manifest
+
+
+def boundaries_geojson(communes: pd.DataFrame, tolerance_deg: float = 0.0005) -> dict[str, Any]:
+    """Area outlines as a GeoJSON FeatureCollection (WGS84), keyed by commune_code.
+
+    Simplified to ~50 m (tolerance in degrees) so 1,285 areas draw quickly;
+    neighbouring outlines may no longer touch exactly, invisible at map scale.
+    """
+    geoms = shapely.from_wkt(communes["boundary_wkt_wgs84"].to_numpy())
+    geoms = shapely.simplify(geoms, tolerance_deg, preserve_topology=True)
+    features = [
+        {
+            "type": "Feature",
+            "geometry": shapely.geometry.mapping(geom),
+            "properties": {"commune_code": code},
+        }
+        for code, geom in zip(communes["commune_code"], geoms, strict=True)
+    ]
+    return {"type": "FeatureCollection", "features": features}

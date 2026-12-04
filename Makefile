@@ -59,7 +59,7 @@ study:
 	@echo make study: not implemented yet, see Phase 7 && exit 1
 
 app:
-	@echo make app: not implemented yet, see Phase 5 && exit 1
+	$(UV) run streamlit run app/main.py --server.address localhost --server.headless true
 
 test:
 	$(UV) run ruff check .

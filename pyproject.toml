@@ -56,6 +56,7 @@ convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["D"]  # test names describe themselves
+"app/i18n.py" = ["E501"]  # translated prose: one sentence per line is easier to translate
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

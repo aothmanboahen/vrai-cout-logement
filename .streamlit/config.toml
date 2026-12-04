@@ -1,0 +1,12 @@
+# Light theme only: the chart colours are validated against a white surface
+# (app/style.py); a dark theme would need its own validated steps.
+[theme]
+base = "light"
+primaryColor = "#257de0"
+font = "sans serif"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "viewer"  # no "Deploy" or developer menu for visitors
