@@ -49,8 +49,13 @@ select
     b.price_m2_upper_bound,
     coalesce(
         s.early_reason,
+        -- Rounded: a sale often sits exactly on a percentile bound, and the
+        -- last floating-point digit of price/m2 vs the bound differed between
+        -- Windows and Linux (2 sales in 94 removed on one, kept on the other).
+        -- On the bound = kept (D67).
         case
-            when s.price_per_m2 < b.price_m2_lower_bound or s.price_per_m2 > b.price_m2_upper_bound
+            when round(s.price_per_m2, 6) < round(b.price_m2_lower_bound, 6)
+              or round(s.price_per_m2, 6) > round(b.price_m2_upper_bound, 6)
                 then 'price_per_m2_outlier'
         end
     ) as removed_reason

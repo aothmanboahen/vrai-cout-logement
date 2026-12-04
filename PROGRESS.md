@@ -11,8 +11,10 @@ Phase 0 — Setup, Phase 1 — Ingestion, Phase 2 — dbt modelling, Phase 3 —
 ### Phase 4 progress
 
 - Dagster graph (`orchestration/`): 9 downloads, 27 raw tables, every dbt seed/model, commute matrix (skipped when current), export. Sample run (94, 2024) green: 67 assets, export `mart_commute` 235 rows.
-- Workflows written: `ci.yml`, `docs.yml`, `refresh.yml` + shared action `sample-warehouse`. Not yet run on GitHub (needs push).
-- To do: push, green CI, enable GitHub Pages (ask user), first export Release (ask user), refresh dry run, Dagster graph screenshot in `docs/`.
+- `ci.yml` green (first run ~15 min; ~2.5 min with the raw cache). dbt docs live at https://aothmanboahen.github.io/vrai-cout-logement/ (37 models, 114 tests).
+- First export Release `export-dvf-2026-10-20` (D58, D60, after removing the small-sample leak D65). Insee mirror Release `data-insee-2026-12` (D66).
+- `refresh.yml` dry run on full IDF: **green in 1 h 21 min** (6 h limit); ~25 GB used, 62 GB left; final `dbt test` 114/114; nothing published. Its export matches the Release except: floating-point noise (~1e-11), 9,005 newer DPEs from the live ADEME API, and 2 boundary sales (fixed, D67).
+- Dagster asset graph: `docs/dagster_asset_graph.png`.
 
 ### Phase 4 brief (user, 2026-12-04)
 
@@ -30,7 +32,7 @@ r5py network from GTFS + OSM; origins = population-weighted centre of each commu
 ### Phase 2 results
 
 - **`dbt build` green:** 117/117 (models + tests). Docs: 33 models, 377 columns, all described (`dbt docs generate`).
-- **Why rows drop, in one sentence:** DVF has one row per lot or parcel, so we first collapse the 2,410,074 rows into 993,175 transactions, keep the 647,508 ordinary sales of exactly one flat or house, then remove 20,719 with implausible surfaces or price-per-m² outliers, leaving **626,789 sales in `fct_sales`** (`marts.audit_row_funnel`).
+- **Why rows drop, in one sentence:** DVF has one row per lot or parcel, so we first collapse the 2,410,074 rows into 993,175 transactions, keep the 647,508 ordinary sales of exactly one flat or house, then remove 20,717 with implausible surfaces or price-per-m² outliers, leaving **626,791 sales in `fct_sales`** (626,789 before D67) (`marts.audit_row_funnel`).
 - **DPE match rate: 58.4%** (57.6% exact, 0.8% building-level, 41.6% none → estimated). By sale year: 8.7% (2021), 48.8% (2022), 68.5% (2023), ~74% (2024–2026). 2021 is low by construction: only 2021-method DPEs exist from July 2021 (D32).
 - **Estimator (layer 3), held-out DPEs:** accuracy 52.5% (majority baseline 33.6%), within one class 87.5%, F/G recall 18.6% (top-class predictions under-predict F/G: aggregates use `probability_f_or_g`). Deterministic: two builds give identical predictions (D43).
 - **ONRE gap: −5.8 pp.** Our IDF F/G share 11.6% vs ONRE 17.4% (1 Jan 2025). Raw DPE 12.1%, reweighted 11.7%: reweighting by type × period barely moves it, so the gap is selection *within* strata (which homes get a DPE, and when: the F/G share of new DPEs fell from 23.5% in 2021 to 8.9% in 2024 with the rental bans and the 2024 small-dwelling reform). Our commune F/G shares are therefore probably **underestimates** (open question below).
@@ -126,6 +128,7 @@ Staging (DVF, Filosofi, COG, housing, DPE, BDNB, Géorisques); `int_sales__resid
 | D64 | 2026-12-04 | The export manifest credits **OpenStreetMap contributors (ODbL)** and the IDFM GTFS (Licence Mobilités) | Travel times are computed on the OSM walking network; ODbL requires attribution. |
 | D65 | 2026-12-04 | In `mart_commune_prices`, areas under `min_sales_for_median` (10) sales publish **no** quartiles or median surface of their own (NULL), only the département median; dbt test `assert_no_small_sample_prices_published` | Found while checking the first public export: with 1-2 sales, p25/p75 and median surface gave back individual sale prices and surfaces (890 rows), against D28. |
 | D66 | 2026-12-04 | The 4 Insee files are **mirrored unmodified in the public Release `data-insee-2026-12`** (Licence Ouverte 2.0 attribution, SHA-256 identical to our download manifest); CI and refresh restore them, with GTFS, through `.github/scripts/restore_unreachable_sources.sh` (user) | On GitHub runners www.insee.fr returned a non-zip for the 200 m grid and api.insee.fr cut the census zip 12 times (30 min); the same URLs work from the laptop. Licence Ouverte allows redistribution with attribution. |
+| D67 | 2026-12-04 | The percentile outlier rule compares price/m² and its bounds **rounded to 6 decimals**; a sale on the bound is kept | The refresh dry run on Linux kept 2 sales (94017, 94034 flats 2025) that Windows removed: their price/m² equalled the 1st-percentile bound but differed in the last floating-point digit. `fct_sales` 626,789 -> 626,791. |
 | D21 | 2026-12-01 | Live URL checks are pytest tests marked `network`, excluded from `make test` | `make test` must stay offline and deterministic (CI); `uv run pytest -m network` re-checks sources on demand. |
 
 ## Open questions
@@ -141,6 +144,7 @@ Staging (DVF, Filosofi, COG, housing, DPE, BDNB, Géorisques); `int_sales__resid
 
 ## Known limits
 
+- DPE comes from the live ADEME API, not a dated file: every rebuild (e.g. refresh.yml) also picks up DPEs issued since the last one (+9,005 between 1 and 4 Dec 2026), so energy figures move slightly even without a new DVF delivery.
 - Schedule: Phase 0 started 2026-12-01, about one week behind plan.
 - DVF covers Jul 2021 – Jun 2026 only (5-year rolling window). For the Line 14 study (opened June 2024): ~3 years before, 2 after.
 - TRI flood maps cover only TRI areas (Métropole francilienne, Meaux); elsewhere flood risk comes from BDNB per-building hazards.
