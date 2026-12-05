@@ -26,9 +26,11 @@ DEPARTEMENT_NAMES = {
 }
 
 
-def _quarter_label(q: pd.Series) -> pd.Series:
+def _quarter_label(q: pd.Series, lang: str = "fr") -> pd.Series:
+    """'2021 T3' in French (trimestre), '2021 Q3' in English."""
     d = pd.to_datetime(q)
-    return d.dt.year.astype(str) + " T" + d.dt.quarter.astype(str)
+    letter = " T" if lang == "fr" else " Q"
+    return d.dt.year.astype(str) + letter + d.dt.quarter.astype(str)
 
 
 def market_findings(trends: pd.DataFrame) -> dict[str, Any]:
@@ -142,7 +144,9 @@ def _line(fig: go.Figure, x: pd.Series, y: pd.Series, name: str, colour: str) ->
 def render(tables: dict[str, pd.DataFrame]) -> None:
     """Draw page 2."""
     trends = tables["mart_market_trends"].sort_values("quarter_start")
-    trends = trends.assign(quarter=_quarter_label(trends["quarter_start"]))
+    trends = trends.assign(
+        quarter=_quarter_label(trends["quarter_start"], st.session_state.get("lang", "fr"))
+    )
     st.title(t("page_market"))
     st.markdown(t("market_intro"))
     _findings(trends)

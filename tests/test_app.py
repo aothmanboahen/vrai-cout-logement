@@ -172,3 +172,11 @@ def test_page2_findings_match_the_eda_notebook() -> None:
     assert (f["sales_first"], f["sales_low"], f["sales_last"]) == (45819, 21842, 29571)
     assert (round(f["idf_change"], 1), round(f["fixed_change"], 1)) == (0.9, -8.6)
     assert (round(f["paris_first"], 1), round(f["paris_last"], 1)) == (27.2, 33.2)
+
+
+def test_quarter_labels_follow_the_language() -> None:
+    from app.views.market import _quarter_label
+
+    q = pd.Series(["2021-07-01", "2026-04-01"])
+    assert _quarter_label(q, "fr").tolist() == ["2021 T3", "2026 T2"]
+    assert _quarter_label(q, "en").tolist() == ["2021 Q3", "2026 Q2"]

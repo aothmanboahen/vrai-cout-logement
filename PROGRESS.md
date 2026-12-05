@@ -12,7 +12,8 @@ Phase 0 to Phase 4: done (Phase 4 accepted 2026-12-04).
 
 - `mart_market_trends` (D69) built and tested (360 rows, all cells ≥ 10 sales, reconciles with `fct_sales`); added to the export.
 - App (`app/`): 4 pages run locally on the export (`VCL_APP_DATA_DIR=data/export`), FR/EN; page 1 reproduces `mart_true_cost` exactly (test). EDA notebook `notebooks/01_eda.ipynb` (3 findings, recomputed live on page 2).
-- **Before the app runs from GitHub**: push, then a real `refresh.yml` run so the Release holds `mart_market_trends` and the double columns (D72). Ask the user.
+- Pushed with the user's OK (CI and docs green on `e035109`), then a **real `refresh.yml` run** (user, 2026-12-04, run 47413293699, green): `export-dvf-2026-10-20` now holds `mart_market_trends` (360 rows, 20 quarters, smallest cell 19 sales) and no DECIMAL column in any file (D72); D65 holds (1,224 small commune cells, none with its own median or quartiles); counts match the manifest.
+- App checked **reading the GitHub Release** (no `VCL_APP_DATA_DIR`): pages 1 and 2 render, sidebar names the Release. Fixed on the way: English chart axes said "2021 T3" instead of "2021 Q3" (test added).
 - Done-when check left to the user: a non-technical person explains page 1.
 
 ### Phase 5 brief (user, 2026-12-04)
