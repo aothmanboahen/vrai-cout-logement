@@ -1,0 +1,192 @@
+{
+  "trained_at_utc": "2026-12-06T09:04:12+00:00",
+  "holdout": {
+    "train_years": [
+      2021,
+      2022,
+      2023,
+      2024
+    ],
+    "test_year": 2025
+  },
+  "app_model_sales": "2021-07-01 to 2026-06-30",
+  "app_prediction_date": {
+    "year": 2026,
+    "month": 6
+  },
+  "sales_used": {
+    "holdout_train": 448920,
+    "holdout_test": 120909,
+    "app_model": 626791
+  },
+  "quantiles": {
+    "low": 0.1,
+    "high": 0.9
+  },
+  "features": [
+    "surface_m2",
+    "main_rooms",
+    "latitude",
+    "longitude",
+    "distance_to_paris_km",
+    "sale_year",
+    "sale_month",
+    "median_living_standard_eur",
+    "commune_prev_year_median_m2",
+    "commune_code",
+    "department_code",
+    "property_type",
+    "energy_class",
+    "energy_source"
+  ],
+  "params": {
+    "learning_rate": 0.05,
+    "num_leaves": 127,
+    "min_data_in_leaf": 20,
+    "feature_fraction": 0.9,
+    "bagging_fraction": 0.8,
+    "bagging_freq": 1,
+    "lambda_l2": 1.0,
+    "cat_smooth": 10.0,
+    "deterministic": true,
+    "force_row_wise": true,
+    "num_threads": 4,
+    "seed": 42,
+    "verbose": -1
+  },
+  "min_sales_for_median": 10,
+  "rounds": {
+    "estimate": 998,
+    "low": 221,
+    "high": 1000
+  },
+  "range_margin_log": {
+    "exact": 0.03096886332909321,
+    "centre": 0.04425477104002784
+  },
+  "range_coverage_before_calibration_pct": {
+    "exact": 75.49975601485414,
+    "centre": 73.29148367780728
+  },
+  "errors": [
+    {
+      "area": "\u00cele-de-France",
+      "sales": 120909,
+      "model_median_abs_error_m2": 578.5194643789728,
+      "model_median_pct_error": 12.302222479084133,
+      "baseline_median_abs_error_m2": 747.0588235294126,
+      "baseline_median_pct_error": 15.12738853503185,
+      "range_coverage_pct": 81.46539959804481
+    },
+    {
+      "area": "75",
+      "sales": 28600,
+      "model_median_abs_error_m2": 1278.2304095312084,
+      "model_median_pct_error": 13.280819297441537,
+      "baseline_median_abs_error_m2": 1313.9624209326826,
+      "baseline_median_pct_error": 13.351322751322753,
+      "range_coverage_pct": 81.73776223776224
+    },
+    {
+      "area": "77",
+      "sales": 13385,
+      "model_median_abs_error_m2": 353.50196904885615,
+      "model_median_pct_error": 11.82712688902892,
+      "baseline_median_abs_error_m2": 497.5822829131648,
+      "baseline_median_pct_error": 15.887850467289718,
+      "range_coverage_pct": 81.23272319760927
+    },
+    {
+      "area": "78",
+      "sales": 13606,
+      "model_median_abs_error_m2": 452.1041542510802,
+      "model_median_pct_error": 11.906285380435088,
+      "baseline_median_abs_error_m2": 628.1903584979277,
+      "baseline_median_pct_error": 16.02131606845374,
+      "range_coverage_pct": 81.9491400852565
+    },
+    {
+      "area": "91",
+      "sales": 12236,
+      "model_median_abs_error_m2": 339.4859704810299,
+      "model_median_pct_error": 11.066458387279319,
+      "baseline_median_abs_error_m2": 497.29848638258204,
+      "baseline_median_pct_error": 15.844889938115536,
+      "range_coverage_pct": 83.07453416149069
+    },
+    {
+      "area": "92",
+      "sales": 17679,
+      "model_median_abs_error_m2": 809.0020301559116,
+      "model_median_pct_error": 12.623720956693502,
+      "baseline_median_abs_error_m2": 933.8386448463971,
+      "baseline_median_pct_error": 14.104355928255291,
+      "range_coverage_pct": 81.55438656032581
+    },
+    {
+      "area": "93",
+      "sales": 11707,
+      "model_median_abs_error_m2": 498.1453796363112,
+      "model_median_pct_error": 12.888670202458243,
+      "baseline_median_abs_error_m2": 713.7345679012346,
+      "baseline_median_pct_error": 17.645161290322584,
+      "range_coverage_pct": 80.98573503032374
+    },
+    {
+      "area": "94",
+      "sales": 12886,
+      "model_median_abs_error_m2": 564.4956129981233,
+      "model_median_pct_error": 12.11901217460816,
+      "baseline_median_abs_error_m2": 732.1691433469132,
+      "baseline_median_pct_error": 15.3426875126554,
+      "range_coverage_pct": 80.12571783330746
+    },
+    {
+      "area": "95",
+      "sales": 10810,
+      "model_median_abs_error_m2": 376.8099520462381,
+      "model_median_pct_error": 11.489217897336825,
+      "baseline_median_abs_error_m2": 550.0,
+      "baseline_median_pct_error": 16.413836613564776,
+      "range_coverage_pct": 80.57354301572617
+    }
+  ],
+  "commune_centre_mode": {
+    "sales": 120909,
+    "median_abs_error_m2": 628.4685222353273,
+    "median_pct_error": 13.243047963351879,
+    "range_coverage_pct": 81.44803116393321
+  },
+  "green_value": [
+    {
+      "property_type": "flat",
+      "sales": 62707,
+      "median_premium_pct": 18.419428385502524,
+      "p25_premium_pct": 12.862990872897573,
+      "p75_premium_pct": 25.12241640210864
+    },
+    {
+      "property_type": "house",
+      "sales": 27135,
+      "median_premium_pct": 24.607935375592383,
+      "p25_premium_pct": 19.33395221140605,
+      "p75_premium_pct": 30.883557483379718
+    }
+  ],
+  "feature_importance_gain_pct": {
+    "commune_code": 61.02405552359837,
+    "commune_prev_year_median_m2": 18.398584534779776,
+    "department_code": 6.383916317177913,
+    "distance_to_paris_km": 5.233765132955832,
+    "surface_m2": 3.5635289457802304,
+    "property_type": 1.0170095329679711,
+    "latitude": 0.9746836886783147,
+    "longitude": 0.9687975781653915,
+    "energy_class": 0.6426022308061926,
+    "median_living_standard_eur": 0.550991485272722,
+    "sale_year": 0.47337312022192807,
+    "main_rooms": 0.3288289841142061,
+    "sale_month": 0.2649285671990848,
+    "energy_source": 0.1749343582820679
+  }
+}

@@ -4,11 +4,25 @@ Read at the start of every working session (working rule 2).
 
 ## Current phase
 
-**Phase 5 — The app** · started 2026-12-04 (planned 18–31 Jan 2027) · status: **done, accepted by the user 2026-12-06, both done-when checks met**; next: Phase 6 on the user's "next"
+**Phase 6 — Price-per-m² model** · started 2026-12-06 · status: **built and verified locally; waiting for the user's review**
 
-Phase 0 to Phase 4: done (Phase 4 accepted 2026-12-04).
+Phase 0 to Phase 5: done (Phase 5 accepted 2026-12-06).
 
-### Phase 5 progress
+### Phase 6 progress
+
+- `ml/features.py`, `ml/train.py`: LightGBM on log(€/m²) + 10th/90th percentile models; rounds chosen on 2024 (D78), capped at 1,000 (D80); range calibrated on 2024 (D81); green value (D77); app model refit on every sale (D76). `make train` ~20 min. Dagster asset `ml/price_model` before the export; the export carries the 3 models, per-commune inputs and metadata (D74).
+- **2025 hold-out** (120,909 sales): median error **12.3%** (579 €/m²) vs baseline 15.1% (747 €/m²); beats it in all 8 départements, barely in Paris (13.3% vs 13.4%). Range coverage **81.5%** after calibration (75.5% before); 80.1-83.1% per département. Page 3 mode (commune centre, D75): 13.2%, 81.4%.
+- Green value: A-B vs F-G +18.4% flats, +24.6% houses (association, not cause: no construction year in the model).
+- Page 3 (`app/views/estimate.py`): estimate, calibrated range, measured accuracy, SHAP chart in 8 factors; checked FR and EN on the local export. Default area Paris 15e (most 2025 sales).
+- `ml/MODEL_CARD.md`; error table in both READMEs.
+- **Before page 3 works from GitHub**: push, then a real `refresh.yml` run so the Release holds the model files. Ask the user.
+- Note for the next DVF delivery (~April 2027): if it drops 2021, training still runs (train 2022-2024, 2022 sales get no previous-year median); `TRAIN_YEARS`/`TEST_YEAR` should then move forward one year, a decision for that refresh.
+
+### Phase 6 brief (user, 2026-12-06)
+
+Target log(price/m2). Features: surface, rooms, type, commune, département, lat/lon, month/year, distance to Paris centre, commune median income, energy class (+ matched/estimated flag), commune median price/m2 from the PREVIOUS year only. Baseline: last year's commune median. Model: LightGBM + two quantile models (10th, 90th). Validation: train 2021–2024, test 2025; commune features from training years only. Report median absolute error in €/m2 and median % error overall and per département; check that ~80% of test sales fall in the range and report the real share. Optional "green value": premium of A–B vs F–G, all else equal (move after launch if Phase 2 ran long). ml/MODEL_CARD.md: data, period, validation, errors, limits (no condition/floor info). **Done when:** model beats the baseline on 2025; error table in README; page 3 returns estimate + range.
+
+### Phase 5 results
 
 - `mart_market_trends` (D69) built and tested (360 rows, all cells ≥ 10 sales, reconciles with `fct_sales`); added to the export.
 - App (`app/`): 4 pages run locally on the export (`VCL_APP_DATA_DIR=data/export`), FR/EN; page 1 reproduces `mart_true_cost` exactly (test). EDA notebook `notebooks/01_eda.ipynb` (3 findings, recomputed live on page 2).
@@ -148,6 +162,14 @@ Staging (DVF, Filosofi, COG, housing, DPE, BDNB, Géorisques); `int_sales__resid
 | D71 | 2026-12-04 | The app **recomputes the true cost** for the user's inputs from the published per-m² ingredients (`app/costs.py`), with assumptions read from `dbt_project.yml`; a test checks it reproduces `mart_true_cost` exactly on dbt's defaults | dbt computes one reference home, nearest hub, one salary; the user changes all of these. One source of assumptions, verified parity. Salary input is **net monthly** (what banks use; avoids a gross-to-net conversion). |
 | D72 | 2026-12-04 | `commute_money_eur`, `max_monthly_payment_eur` and `onre_fg_share` are cast to **double** | Constant-only arithmetic is DECIMAL in DuckDB, which Parquet readers get as Python `Decimal`: awkward for anyone using the Release. |
 | D73 | 2026-12-04 | App **light theme only**, chart colours from the dataviz reference palette (adjacent pairs colour-blind safe), a table view under each chart | Dark mode would need its own validated colours. Node is not installed, so the palette validator was not run: the documented, pre-validated palette is used unchanged. |
+| D74 | 2026-12-06 | The price model is **published in the export Release** (3 LightGBM text models, per-commune inputs, metadata), never committed; `min_data_in_leaf = 20` (user) | Page 3 must work for anyone. Every leaf value is an average over at least 20 sales, so the files hold no single sale; the per-commune inputs are aggregates with the D65 threshold. |
+| D75 | 2026-12-06 | Page 3 takes a **commune only**; the home is placed at the commune's population centre; the 2025 error is also measured in that mode and quoted on the page (user) | No address geocoding: nothing users type goes to an outside service. The page quotes the accuracy of what it actually does, not the better exact-location figure. |
+| D76 | 2026-12-06 | Page 3 uses a model **refit on every sale (July 2021 - June 2026)** with the same settings and rounds; the published errors are the 2025 hold-out (user) | Estimates reflect the latest prices. The hold-out stays the honest measure; the model card says the app model was not itself tested on unseen data. |
+| D77 | 2026-12-06 | **Green value done in Phase 6** (user): on 2025 sales with a real DPE, the estimate with the label set to A-B vs F-G, everything else unchanged; median and 25-75% spread per type | Ahead of schedule. Reported as an association learned by the model, not a cause: the label also tracks condition and works that DVF does not record. |
+| D78 | 2026-12-06 | **Fixed hyperparameters**; the number of rounds per model is chosen by early stopping on 2024 inside the training years (fit 2021-2023), then the model is refit on 2021-2024 | Nothing about 2025 is used to choose anything, so the test error is not optimistic. No grid search: the baseline gap matters more than the last 0.1%. |
+| D79 | 2026-12-06 | SHAP values from **LightGBM's own TreeSHAP** (`pred_contrib=True`), grouped into 8 readable factors on page 3 | Exact SHAP for tree models, no extra runtime; the `shap` package (in the stack since Phase 0) is not needed by the app. |
+| D80 | 2026-12-06 | Every model is **capped at 1,000 rounds** | First run: the 90% model never early-stopped (4,999 rounds, 80 MB file) although its 2024 loss fell only 1% after round 1,000 (0.03479 -> 0.03444). The estimate model's best was 1,058 with no gain after 1,000. Page 3 downloads these files. |
+| D81 | 2026-12-06 | The 10-90% range is **calibrated on 2024** (conformalized quantile regression): models fitted on 2021-2023 predict 2024, the range is widened until 80% of 2024 sales fall inside, the same widening is applied afterwards; one margin for exact locations, one for page 3's commune-centre mode | Uncalibrated, only 73.5% of 2025 sales fell in the range (71.2% at the commune centre): quantile models trained on past years are over-confident about a new year. 2025 is never used to calibrate, so its coverage stays an honest check; both figures are reported. |
 | D21 | 2026-12-01 | Live URL checks are pytest tests marked `network`, excluded from `make test` | `make test` must stay offline and deterministic (CI); `uv run pytest -m network` re-checks sources on demand. |
 
 ## Open questions

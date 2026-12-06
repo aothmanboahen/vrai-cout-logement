@@ -63,8 +63,26 @@ Steps not built yet exit with an error that names their phase, so `make all` nev
 The pipeline is one [Dagster](orchestration/README.md) asset graph, from the downloads through dbt and the commute matrix to the public export. The [dbt docs](https://aothmanboahen.github.io/vrai-cout-logement/) show every model, column and test.
 
 - **CI** (`ci.yml`): on every push, lint, then the real pipeline (download, load, `dbt build`, tests) on a small sample: Val-de-Marne and the 2024 sales.
-- **Refresh** (`refresh.yml`): once a month, ask data.gouv.fr whether a new DVF delivery exists. If so, rebuild all of Île-de-France and publish the aggregated tables (Parquet) as a GitHub Release. Individual sales are never published.
+- **Refresh** (`refresh.yml`): once a month, ask data.gouv.fr whether a new DVF delivery exists. If so, rebuild all of Île-de-France, retrain the price model and publish the aggregated tables (Parquet) and the model as a GitHub Release. Individual sales are never published.
 - **Why not daily?** DVF, the main source, is published twice a year, in April and October ([DGFiP on data.gouv.fr](https://www.data.gouv.fr/datasets/demandes-de-valeurs-foncieres/): *mise à jour semestrielle*). A daily run would rebuild the same data about 180 times a year for nothing. A monthly check costs one API call and picks up a new delivery within a month. The other sources are pinned snapshots that change only when we decide to update them.
+
+## Price estimate: how good is it?
+
+Page 3 estimates a home's price per m² with LightGBM, a range meant to hold 8 sales out of 10, and a SHAP explanation. Trained on 2021-2024 sales, **tested on all 2025 sales** (never seen in training), against the obvious baseline: last year's median price per m² of the commune.
+
+| Area | 2025 sales | Model: median error | Baseline: median error | Sales inside the 10-90% range |
+|---|---:|---:|---:|---:|
+| Île-de-France | 120,909 | 579 €/m² (12.3%) | 747 €/m² (15.1%) | 81.5% |
+| 75 | 28,600 | 1,278 €/m² (13.3%) | 1,314 €/m² (13.4%) | 81.7% |
+| 77 | 13,385 | 354 €/m² (11.8%) | 498 €/m² (15.9%) | 81.2% |
+| 78 | 13,606 | 452 €/m² (11.9%) | 628 €/m² (16.0%) | 81.9% |
+| 91 | 12,236 | 339 €/m² (11.1%) | 497 €/m² (15.8%) | 83.1% |
+| 92 | 17,679 | 809 €/m² (12.6%) | 934 €/m² (14.1%) | 81.6% |
+| 93 | 11,707 | 498 €/m² (12.9%) | 714 €/m² (17.6%) | 81.0% |
+| 94 | 12,886 | 564 €/m² (12.1%) | 732 €/m² (15.3%) | 80.1% |
+| 95 | 10,810 | 377 €/m² (11.5%) | 550 €/m² (16.4%) | 80.6% |
+
+Median absolute error in €/m² (and in % of the real price). The model beats the baseline everywhere, but **barely in Paris**: inside an arrondissement, what moves the price (floor, condition, light) is not in DVF. The range is calibrated on 2024 sales (conformal method); without it only 75.5% of sales fell inside. Data, method, green value and limits: [ml/MODEL_CARD.md](ml/MODEL_CARD.md).
 
 ## Repository structure
 

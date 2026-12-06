@@ -63,8 +63,26 @@ Les étapes pas encore construites s'arrêtent avec une erreur qui indique leur 
 Le pipeline est un seul graphe d'assets [Dagster](orchestration/README.md), des téléchargements jusqu'à l'export public, en passant par dbt et la matrice de trajets. La [documentation dbt](https://aothmanboahen.github.io/vrai-cout-logement/) décrit chaque modèle, colonne et test.
 
 - **CI** (`ci.yml`) : à chaque push, lint puis le vrai pipeline (téléchargement, chargement, `dbt build`, tests) sur un petit échantillon : le Val-de-Marne et les ventes 2024.
-- **Mise à jour** (`refresh.yml`) : une fois par mois, on demande à data.gouv.fr si une nouvelle livraison DVF existe. Si oui, toute l'Île-de-France est reconstruite et les tables agrégées (Parquet) sont publiées dans une Release GitHub. Les ventes individuelles ne sont jamais publiées.
+- **Mise à jour** (`refresh.yml`) : une fois par mois, on demande à data.gouv.fr si une nouvelle livraison DVF existe. Si oui, toute l'Île-de-France est reconstruite, le modèle de prix réentraîné, et les tables agrégées (Parquet) et le modèle sont publiés dans une Release GitHub. Les ventes individuelles ne sont jamais publiées.
 - **Pourquoi pas tous les jours ?** DVF, la source principale, est publiée deux fois par an, en avril et en octobre ([DGFiP sur data.gouv.fr](https://www.data.gouv.fr/datasets/demandes-de-valeurs-foncieres/) : *mise à jour semestrielle*). Un run quotidien reconstruirait les mêmes données environ 180 fois par an pour rien. Une vérification mensuelle coûte un appel d'API et récupère une nouvelle livraison en moins d'un mois. Les autres sources sont des instantanés figés, mis à jour seulement quand on le décide.
+
+## Estimation de prix : quelle précision ?
+
+La page 3 estime le prix au m² d'un bien avec LightGBM, une fourchette qui vise 8 ventes sur 10 et une explication SHAP. Entraîné sur les ventes 2021-2024, **testé sur toutes les ventes 2025** (jamais vues à l'entraînement), face à la référence évidente : le prix médian au m² de la commune l'année précédente.
+
+| Zone | Ventes 2025 | Modèle : erreur médiane | Référence : erreur médiane | Ventes dans la fourchette 10-90 % |
+|---|---:|---:|---:|---:|
+| Île-de-France | 120,909 | 579 €/m² (12.3%) | 747 €/m² (15.1%) | 81.5% |
+| 75 | 28,600 | 1,278 €/m² (13.3%) | 1,314 €/m² (13.4%) | 81.7% |
+| 77 | 13,385 | 354 €/m² (11.8%) | 498 €/m² (15.9%) | 81.2% |
+| 78 | 13,606 | 452 €/m² (11.9%) | 628 €/m² (16.0%) | 81.9% |
+| 91 | 12,236 | 339 €/m² (11.1%) | 497 €/m² (15.8%) | 83.1% |
+| 92 | 17,679 | 809 €/m² (12.6%) | 934 €/m² (14.1%) | 81.6% |
+| 93 | 11,707 | 498 €/m² (12.9%) | 714 €/m² (17.6%) | 81.0% |
+| 94 | 12,886 | 564 €/m² (12.1%) | 732 €/m² (15.3%) | 80.1% |
+| 95 | 10,810 | 377 €/m² (11.5%) | 550 €/m² (16.4%) | 80.6% |
+
+Erreur absolue médiane en €/m² (et en % du prix réel). Le modèle bat la référence partout, mais **de justesse à Paris** : dans un arrondissement, ce qui fait le prix (étage, état, lumière) n'est pas dans DVF. La fourchette est calibrée sur les ventes 2024 (méthode conforme) ; sans elle, seules 75,5 % des ventes y tombaient. Données, méthode, valeur verte et limites : [ml/MODEL_CARD.md](ml/MODEL_CARD.md) (en anglais).
 
 ## Organisation du dépôt
 
