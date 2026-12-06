@@ -1,0 +1,551 @@
+{
+  "generated_at_utc": "2026-12-06T15:36:58+00:00",
+  "sales_window": [
+    "2021-07-01",
+    "2026-06-30"
+  ],
+  "design": {
+    "near_m": 800,
+    "far_m": [
+      1500,
+      3000
+    ],
+    "placebo_ring_m": [
+      3000,
+      4000
+    ],
+    "before": [
+      "2021-07-01",
+      "2023-07-01"
+    ],
+    "fake_opening": "2022-07-01",
+    "near_excludes_homes_within_m_of_older_line_14": 800,
+    "formula": "log_price_per_m2 ~ treat + group + np.log(surface_m2) + C(rooms) + C(property_type) + C(commune_code) + C(quarter)",
+    "cluster": "station area (nearest new station)",
+    "interval": "wild cluster bootstrap, restricted, Webb weights, test inversion",
+    "min_cell_sales": 10
+  },
+  "main": {
+    "coef": 0.02318123151340492,
+    "effect_pct": 2.345200449633531,
+    "ci95_pct": [
+      0.24599713882704088,
+      5.7790401070423085
+    ],
+    "p_value": 0.030285493827160493,
+    "se_cluster": 0.011440672057375048,
+    "ci95_pct_cluster": [
+      0.07582136207500376,
+      4.66604133258832
+    ],
+    "p_value_cluster": 0.042743024141684176,
+    "sales": 35053,
+    "treated_sales": 1285,
+    "clusters": 8
+  },
+  "event_study": {
+    "reference": "2023H1",
+    "points": [
+      {
+        "half_year": "2021H2",
+        "effect_pct": -2.982519564980406,
+        "ci95_pct": [
+          -12.320689449607729,
+          5.991635240292324
+        ],
+        "near_sales": 462,
+        "reference": false
+      },
+      {
+        "half_year": "2022H1",
+        "effect_pct": -3.0733268956978232,
+        "ci95_pct": [
+          -10.053867564058502,
+          2.0531292817895537
+        ],
+        "near_sales": 402,
+        "reference": false
+      },
+      {
+        "half_year": "2022H2",
+        "effect_pct": 0.8662050833072399,
+        "ci95_pct": [
+          -2.7419499706641832,
+          5.843776534920329
+        ],
+        "near_sales": 448,
+        "reference": false
+      },
+      {
+        "half_year": "2023H1",
+        "effect_pct": 0.0,
+        "ci95_pct": [
+          0.0,
+          0.0
+        ],
+        "near_sales": 333,
+        "reference": true
+      },
+      {
+        "half_year": "2023H2",
+        "effect_pct": -0.503959809843311,
+        "ci95_pct": [
+          -1.8476474875637119,
+          2.6314304806665096
+        ],
+        "near_sales": 300,
+        "reference": false
+      },
+      {
+        "half_year": "2024H1",
+        "effect_pct": 0.21526425113547498,
+        "ci95_pct": [
+          -3.8506468928672204,
+          3.1832409121725886
+        ],
+        "near_sales": 275,
+        "reference": false
+      },
+      {
+        "half_year": "2024H2",
+        "effect_pct": 1.8496501787996735,
+        "ci95_pct": [
+          -10.297065212666052,
+          5.378425186339621
+        ],
+        "near_sales": 291,
+        "reference": false
+      },
+      {
+        "half_year": "2025H1",
+        "effect_pct": 1.590212563461491,
+        "ci95_pct": [
+          -0.7502234286185423,
+          8.25713642927842
+        ],
+        "near_sales": 328,
+        "reference": false
+      },
+      {
+        "half_year": "2025H2",
+        "effect_pct": 2.055694558781519,
+        "ci95_pct": [
+          -2.3269372644614315,
+          6.020261218683984
+        ],
+        "near_sales": 412,
+        "reference": false
+      },
+      {
+        "half_year": "2026H1",
+        "effect_pct": -1.8988955033380994,
+        "ci95_pct": [
+          -9.63827026618981,
+          4.9457415204317865
+        ],
+        "near_sales": 316,
+        "reference": false
+      }
+    ]
+  },
+  "placebos": {
+    "fake_opening_2022": {
+      "coef": 0.03585342716430155,
+      "effect_pct": 3.6503912038863917,
+      "ci95_pct": [
+        0.2756421131355086,
+        12.082271598510738
+      ],
+      "p_value": 0.03523781626276482,
+      "se_cluster": 0.016539765912422705,
+      "ci95_pct_cluster": [
+        0.34419917590799004,
+        7.065517338825034
+      ],
+      "p_value_cluster": 0.03018070659695536,
+      "sales": 19372,
+      "treated_sales": 781,
+      "clusters": 8
+    },
+    "fake_ring_3_4km": {
+      "coef": -0.00019229287174647508,
+      "effect_pct": -0.01922743846572103,
+      "ci95_pct": [
+        -3.663617665151168,
+        1.8859507270586278
+      ],
+      "p_value": 0.9768506611034903,
+      "se_cluster": 0.00980113959675424,
+      "ci95_pct_cluster": [
+        -1.9215162745416186,
+        1.919957388233242
+      ],
+      "p_value_cluster": 0.9843469558183368,
+      "sales": 73744,
+      "treated_sales": 18785,
+      "clusters": 8
+    }
+  },
+  "robustness": {
+    "without_Saint-Denis - Pleyel": {
+      "coef": 0.02013450335102801,
+      "effect_pct": 2.0338569754434905,
+      "ci95_pct": [
+        -1.8499356474136377,
+        5.918144359642199
+      ],
+      "p_value": 0.07293095564700502,
+      "se_cluster": 0.011439362447999047,
+      "ci95_pct_cluster": [
+        -0.22836236082956315,
+        4.3473698100142855
+      ],
+      "p_value_cluster": 0.07838964493918146,
+      "sales": 23592,
+      "treated_sales": 1166,
+      "clusters": 7
+    },
+    "station_by_quarter_fe": {
+      "coef": 0.027680547589974052,
+      "effect_pct": 2.8067213409797844,
+      "ci95_pct": [
+        0.38912993999781315,
+        5.757537584437995
+      ],
+      "p_value": 0.01347093621399177,
+      "se_cluster": null,
+      "ci95_pct_cluster": null,
+      "p_value_cluster": null,
+      "sales": 35053,
+      "treated_sales": 1285,
+      "clusters": 8
+    },
+    "keep_homes_already_on_line_14": {
+      "coef": 0.013048406420115649,
+      "effect_pct": 1.3133908358451398,
+      "ci95_pct": [
+        -0.219907609621705,
+        5.635692410509171
+      ],
+      "p_value": 0.09864516651425087,
+      "se_cluster": 0.009538086640020675,
+      "ci95_pct_cluster": [
+        -0.5629991735713213,
+        3.2251885852193225
+      ],
+      "p_value_cluster": 0.1713021032280989,
+      "sales": 36112,
+      "treated_sales": 1796,
+      "clusters": 8
+    },
+    "per_station": [
+      {
+        "station": "Aéroport d'Orly",
+        "near_before": null,
+        "near_after": null
+      },
+      {
+        "station": "Chevilly-Larue",
+        "near_before": 54,
+        "near_after": 49
+      },
+      {
+        "station": "Hôpital Bicêtre",
+        "near_before": 474,
+        "near_after": 428,
+        "effect_pct": 2.797576226733747,
+        "ci95_pct_robust": [
+          -0.19947900319345077,
+          5.884634394135803
+        ]
+      },
+      {
+        "station": "L'Haÿ-les-Roses",
+        "near_before": 382,
+        "near_after": 259,
+        "effect_pct": 6.940847690776873,
+        "ci95_pct_robust": [
+          3.2279763662320797,
+          10.787262401115834
+        ]
+      },
+      {
+        "station": "Maison Blanche",
+        "near_before": 416,
+        "near_after": 328,
+        "effect_pct": 0.386709549094312,
+        "ci95_pct_robust": [
+          -3.193473243784014,
+          4.0992977619367315
+        ]
+      },
+      {
+        "station": "Saint-Denis - Pleyel",
+        "near_before": 125,
+        "near_after": 119,
+        "effect_pct": 1.3918304815670788,
+        "ci95_pct_robust": [
+          -4.520677302846064,
+          7.670467259287252
+        ]
+      },
+      {
+        "station": "Thiais - Orly",
+        "near_before": 10,
+        "near_after": null
+      },
+      {
+        "station": "Villejuif - Gustave Roussy",
+        "near_before": 184,
+        "near_after": 97,
+        "effect_pct": 1.207556945965684,
+        "ci95_pct_robust": [
+          -5.037977138542883,
+          7.863852036036087
+        ]
+      }
+    ]
+  },
+  "stations": [
+    {
+      "station": "Saint-Denis - Pleyel",
+      "opened_on": "2024-06-24",
+      "after_start": "2024-07-01",
+      "source": "https://ratpgroup.com/api/media/VDEF-20240624_CP_PL14-OK-RATP-SGP-IDFM-ADP.pdf",
+      "near_before": 125,
+      "near_after": 119,
+      "near_served_before": 169,
+      "near_served_after": 161,
+      "far_before": 6178,
+      "far_after": 5039
+    },
+    {
+      "station": "Maison Blanche",
+      "opened_on": "2024-06-24",
+      "after_start": "2024-07-01",
+      "source": "https://ratpgroup.com/api/media/VDEF-20240624_CP_PL14-OK-RATP-SGP-IDFM-ADP.pdf",
+      "near_before": 416,
+      "near_after": 328,
+      "near_served_before": 379,
+      "near_served_after": 350,
+      "far_before": 5333,
+      "far_after": 4847
+    },
+    {
+      "station": "Hôpital Bicêtre",
+      "opened_on": "2024-06-24",
+      "after_start": "2024-07-01",
+      "source": "https://ratpgroup.com/api/media/VDEF-20240624_CP_PL14-OK-RATP-SGP-IDFM-ADP.pdf",
+      "near_before": 474,
+      "near_after": 428,
+      "near_served_before": null,
+      "near_served_after": null,
+      "far_before": 1719,
+      "far_after": 1542
+    },
+    {
+      "station": "Villejuif - Gustave Roussy",
+      "opened_on": "2025-01-18",
+      "after_start": "2025-07-01",
+      "source": "https://ratpgroup.com/api/media/20250118-_CP_ouverture-VGR-L14-RATP-SGP-IDFM_-VDef.pdf",
+      "near_before": 184,
+      "near_after": 97,
+      "near_served_before": null,
+      "near_served_after": null,
+      "far_before": 1229,
+      "far_after": 498
+    },
+    {
+      "station": "L'Haÿ-les-Roses",
+      "opened_on": "2024-06-24",
+      "after_start": "2024-07-01",
+      "source": "https://ratpgroup.com/api/media/VDEF-20240624_CP_PL14-OK-RATP-SGP-IDFM-ADP.pdf",
+      "near_before": 382,
+      "near_after": 259,
+      "near_served_before": null,
+      "near_served_after": null,
+      "far_before": 1122,
+      "far_after": 828
+    },
+    {
+      "station": "Chevilly-Larue",
+      "opened_on": "2024-06-24",
+      "after_start": "2024-07-01",
+      "source": "https://ratpgroup.com/api/media/VDEF-20240624_CP_PL14-OK-RATP-SGP-IDFM-ADP.pdf",
+      "near_before": 54,
+      "near_after": 49,
+      "near_served_before": null,
+      "near_served_after": null,
+      "far_before": 1002,
+      "far_after": 712
+    },
+    {
+      "station": "Thiais - Orly",
+      "opened_on": "2024-06-24",
+      "after_start": "2024-07-01",
+      "source": "https://ratpgroup.com/api/media/VDEF-20240624_CP_PL14-OK-RATP-SGP-IDFM-ADP.pdf",
+      "near_before": 10,
+      "near_after": null,
+      "near_served_before": null,
+      "near_served_after": null,
+      "far_before": 584,
+      "far_after": 474
+    },
+    {
+      "station": "Aéroport d'Orly",
+      "opened_on": "2024-06-24",
+      "after_start": "2024-07-01",
+      "source": "https://ratpgroup.com/api/media/VDEF-20240624_CP_PL14-OK-RATP-SGP-IDFM-ADP.pdf",
+      "near_before": null,
+      "near_after": null,
+      "near_served_before": null,
+      "near_served_after": null,
+      "far_before": 560,
+      "far_after": 456
+    }
+  ],
+  "counts": {
+    "far": {
+      "after": 14396,
+      "before": 17727,
+      "gap": 7125
+    },
+    "near": {
+      "after": 1285,
+      "before": 1645,
+      "gap": 637
+    },
+    "near_served": {
+      "after": 511,
+      "before": 548,
+      "gap": 236
+    },
+    "placebo_ring": {
+      "after": 18785,
+      "before": 22836,
+      "gap": 8754
+    }
+  },
+  "trends": [
+    {
+      "ring": "far",
+      "half_year": "2021H2",
+      "sales": 4628,
+      "median_price_m2": 7323
+    },
+    {
+      "ring": "far",
+      "half_year": "2022H1",
+      "sales": 4571,
+      "median_price_m2": 7510
+    },
+    {
+      "ring": "far",
+      "half_year": "2022H2",
+      "sales": 4678,
+      "median_price_m2": 7443
+    },
+    {
+      "ring": "far",
+      "half_year": "2023H1",
+      "sales": 3850,
+      "median_price_m2": 7294
+    },
+    {
+      "ring": "far",
+      "half_year": "2023H2",
+      "sales": 3508,
+      "median_price_m2": 7118
+    },
+    {
+      "ring": "far",
+      "half_year": "2024H1",
+      "sales": 3159,
+      "median_price_m2": 7074
+    },
+    {
+      "ring": "far",
+      "half_year": "2024H2",
+      "sales": 3330,
+      "median_price_m2": 6684
+    },
+    {
+      "ring": "far",
+      "half_year": "2025H1",
+      "sales": 3803,
+      "median_price_m2": 6887
+    },
+    {
+      "ring": "far",
+      "half_year": "2025H2",
+      "sales": 4028,
+      "median_price_m2": 7134
+    },
+    {
+      "ring": "far",
+      "half_year": "2026H1",
+      "sales": 3693,
+      "median_price_m2": 7033
+    },
+    {
+      "ring": "near",
+      "half_year": "2021H2",
+      "sales": 462,
+      "median_price_m2": 5936
+    },
+    {
+      "ring": "near",
+      "half_year": "2022H1",
+      "sales": 402,
+      "median_price_m2": 5780
+    },
+    {
+      "ring": "near",
+      "half_year": "2022H2",
+      "sales": 448,
+      "median_price_m2": 6050
+    },
+    {
+      "ring": "near",
+      "half_year": "2023H1",
+      "sales": 333,
+      "median_price_m2": 5958
+    },
+    {
+      "ring": "near",
+      "half_year": "2023H2",
+      "sales": 300,
+      "median_price_m2": 5494
+    },
+    {
+      "ring": "near",
+      "half_year": "2024H1",
+      "sales": 275,
+      "median_price_m2": 5364
+    },
+    {
+      "ring": "near",
+      "half_year": "2024H2",
+      "sales": 291,
+      "median_price_m2": 5422
+    },
+    {
+      "ring": "near",
+      "half_year": "2025H1",
+      "sales": 328,
+      "median_price_m2": 5444
+    },
+    {
+      "ring": "near",
+      "half_year": "2025H2",
+      "sales": 412,
+      "median_price_m2": 5521
+    },
+    {
+      "ring": "near",
+      "half_year": "2026H1",
+      "sales": 316,
+      "median_price_m2": 5501
+    }
+  ]
+}

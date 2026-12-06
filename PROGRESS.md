@@ -4,11 +4,26 @@ Read at the start of every working session (working rule 2).
 
 ## Current phase
 
-**Phase 6 — Price-per-m² model** · started 2026-12-06 · status: **done; waiting for the user's review**
+**Phase 7 — Signature study: Line 14 effect** · started 2026-12-06 · status: **built and verified locally; waiting for the user's review**
 
-Phase 0 to Phase 5: done (Phase 5 accepted 2026-12-06).
+Phase 0 to Phase 6: done (Phase 6 accepted 2026-12-06 when the user sent the Phase 7 brief).
 
-### Phase 6 progress
+### Phase 7 progress
+
+- Sources: station positions from the IDFM GTFS snapshot (D30); the 8 new stations match the joint RATP / SGP / IDFM press release of 24 June 2024. Opening dates in `study/line14_openings.csv` with their sources: 24 June 2024, and **Villejuif - Gustave Roussy 18 January 2025** (joint press release of that day) (D82). The IDFM website answers automated requests with HTTP 403, so the press-release PDFs (ratpgroup.com) were read instead. Mairie de Saint-Ouen open since 14 December 2020 (Alstom press release). Lines 15 South / 16 / 17 open after our data ends (autumn 2027 / autumn 2028, per news of 24 Sep 2026).
+- Sample sizes checked first: near 1,645 before / 1,285 after; far 17,727 / 14,396; 3-4 km 22,836 / 18,785. 1,295 near sales also within 800 m of an older Line 14 station, left out (D83). Aéroport d'Orly has no homes within 800 m; Thiais - Orly 15 sales.
+- `study/sample.py` (rings, periods, Lambert-93 distances), `study/line14.py` (statsmodels OLS with commune and quarter FE, cluster SE by station area, wild cluster bootstrap by test inversion (D84), event study, 2 placebos, 3 variants, per station). `make study` ~3 min. Bootstrap SE checked equal to statsmodels' cluster SE (12 digits); all 1,679,616 Webb draws enumerated, so results are exactly reproducible.
+- **Result (honest null):** main +2.3% (95% wild bootstrap +0.2% to +5.8%, p = 0.03; cluster SE +0.1% to +4.7%). **Fake opening July 2022: +3.7% (+0.3% to +12.1%), fails**: near homes were ~3% below the far ring in 2021H2-2022H1 relative to 2023H1 and caught up by 2022H2. Fake 3-4 km ring: -0.0% (-3.7% to +1.9%), passes. Without Saint-Denis Pleyel +2.0% (-1.8% to +5.9%); station-area x quarter FE +2.8% (+0.4% to +5.8%); keeping homes already on Line 14 +1.3% (-0.2% to +5.6%). After the opening every event-study interval contains 0. Finding: no opening effect the study can demonstrate.
+- Dagster asset `study/line14` (deps `fct_sales`, `download/gtfs`) before the export; `line14_study.json` exported to the Release (D85). Published: estimates and counts ≥ 10 sales only (D65).
+- Page 4 (`app/views/metro.py`): finding sentence chosen from the numbers (effect / pretrend / ring / null, D86), event-study chart, raw near/far medians, checks table, stations, method, limits. Checked FR and EN on the local export.
+- `study/README.md` (finding, chart, placebos, design, limits); short section in both READMEs; chart `docs/line14_event_study.png` (screenshot of page 4).
+- **Before page 4 works from GitHub**: push, then a real `refresh.yml` run so the Release holds `line14_study.json`. Ask the user.
+
+### Phase 7 brief (user, 2026-12-06)
+
+Station locations and opening dates from IDFM open data (2024 extensions to Saint-Denis Pleyel and Orly). Distances with geopandas in EPSG:2154. Difference-in-differences: near = within 800 m; far = 1.5–3 km (exclude 800 m–1.5 km); before = 2021 to mid-2023; after = from July 2024. Check sample sizes first. Regression: log(price/m2) ~ near x after + surface + rooms + type + commune FE + quarter FE; cluster SE by station area (statsmodels). Event-study chart by half-year; placebo tests (fake opening 2022; fake 3–4 km ring). One-sentence finding with 95% interval, or an honest null result. State the limit: stations were announced years earlier, so this measures the opening effect only. **Done when:** chart, placebos and finding in study/README.md and app page 4.
+
+### Phase 6 results
 
 - `ml/features.py`, `ml/train.py`: LightGBM on log(€/m²) + 10th/90th percentile models; rounds chosen on 2024 (D78), capped at 1,000 (D80); range calibrated on 2024 (D81); green value (D77); app model refit on every sale (D76). `make train` ~20 min. Dagster asset `ml/price_model` before the export; the export carries the 3 models, per-commune inputs and metadata (D74).
 - **2025 hold-out** (120,909 sales): median error **12.3%** (579 €/m²) vs baseline 15.1% (747 €/m²); beats it in all 8 départements, barely in Paris (13.3% vs 13.4%). Range coverage **81.5%** after calibration (75.5% before); 80.1-83.1% per département. Page 3 mode (commune centre, D75): 13.2%, 81.4%.
@@ -171,6 +186,13 @@ Staging (DVF, Filosofi, COG, housing, DPE, BDNB, Géorisques); `int_sales__resid
 | D79 | 2026-12-06 | SHAP values from **LightGBM's own TreeSHAP** (`pred_contrib=True`), grouped into 8 readable factors on page 3 | Exact SHAP for tree models, no extra runtime; the `shap` package (in the stack since Phase 0) is not needed by the app. |
 | D80 | 2026-12-06 | Every model is **capped at 1,000 rounds** | First run: the 90% model never early-stopped (4,999 rounds, 80 MB file) although its 2024 loss fell only 1% after round 1,000 (0.03479 -> 0.03444). The estimate model's best was 1,058 with no gain after 1,000. Page 3 downloads these files. |
 | D81 | 2026-12-06 | The 10-90% range is **calibrated on 2024** (conformalized quantile regression): models fitted on 2021-2023 predict 2024, the range is widened until 80% of 2024 sales fall inside, the same widening is applied afterwards; one margin for exact locations, one for page 3's commune-centre mode | Uncalibrated, only 73.5% of 2025 sales fell in the range (71.2% at the commune centre): quantile models trained on past years are over-confident about a new year. 2025 is never used to calibrate, so its coverage stays an honest check; both figures are reported. |
+| D82 | 2026-12-06 | **Villejuif - Gustave Roussy uses its own opening date** (18 Jan 2025): "after" starts July 2025 for its area; its sales from July 2024 to June 2025 are left out of the main estimate (user) | It stayed closed when the 7 other stations opened on 24 June 2024. Treating it as open would label 6 months of sales "after" while the station was shut. |
+| D83 | 2026-12-06 | **Near excludes homes within 800 m of an older Line 14 station** (Olympiades, Mairie de Saint-Ouen); kept as a robustness variant (user) | 1,295 near sales (Maison Blanche, Saint-Denis Pleyel) already had the line before our data: counting them would dilute the effect towards 0 (the variant gives +1.3% vs +2.3%). |
+| D84 | 2026-12-06 | Headline 95% interval from a **wild cluster bootstrap** (restricted, Webb six-point weights, every draw enumerated, test inversion), written with numpy; statsmodels cluster SE reported next to it (user) | 8 station areas are too few for cluster-robust SE (Cameron, Gelbach & Miller 2008); with 8 clusters Rademacher weights give only 256 distinct draws, Webb weights 1,679,616. No new dependency. |
+| D85 | 2026-12-06 | Study results `line14_study.json` **published in the export Release** (Dagster asset `study/line14` before the export) and committed in `study/results/` (user) | Same path as the price model (D74): page 4 works for anyone, and every refresh reruns the study on the new delivery. Estimates and counts ≥ 10 sales only (D65). |
+| D86 | 2026-12-06 | Page 4's finding sentence is **chosen from the numbers**: "effect" only if the main interval excludes 0 and both placebo intervals contain 0; otherwise "no demonstrable effect" (pretrend / ring) or "no measurable effect" (null) | A refresh may change the numbers; the wording must never claim more than the placebos allow. |
+| D87 | 2026-12-06 | Placebo ring = **3-4 km vs the same 1.5-3 km control**; fake opening = before data only (Jul 2021-Jun 2023), fake "after" from July 2022; event study in calendar half-years over all periods, reference 2023H1 | Each placebo keeps everything else identical to the main estimate, so a non-zero result can only come from what is being tested (distance, timing). |
+| D88 | 2026-12-06 | Opening dates come from the **joint RATP / SGP / IDFM press releases**, not an IDFM dataset; positions from the IDFM GTFS | IDFM's station datasets carry no opening date, and its website refuses automated requests (HTTP 403). The co-signed press releases are the primary source; each row of `line14_openings.csv` cites its PDF. |
 | D21 | 2026-12-01 | Live URL checks are pytest tests marked `network`, excluded from `make test` | `make test` must stay offline and deterministic (CI); `uv run pytest -m network` re-checks sources on demand. |
 
 ## Open questions
@@ -187,7 +209,7 @@ Staging (DVF, Filosofi, COG, housing, DPE, BDNB, Géorisques); `int_sales__resid
 
 - DPE comes from the live ADEME API, not a dated file: every rebuild (e.g. refresh.yml) also picks up DPEs issued since the last one (+9,005 between 1 and 4 Dec 2026), so energy figures move slightly even without a new DVF delivery.
 - Schedule: Phase 0 started 2026-12-01, about one week behind plan.
-- DVF covers Jul 2021 – Jun 2026 only (5-year rolling window). For the Line 14 study (opened June 2024): ~3 years before, 2 after.
+- DVF covers Jul 2021 – Jun 2026 only (5-year rolling window). For the Line 14 study (opened June 2024): 2 years before (Jul 2021-Jun 2023), 1 year left out, 2 years after; announcement effects before 2021 are invisible.
 - TRI flood maps cover only TRI areas (Métropole francilienne, Meaux); elsewhere flood risk comes from BDNB per-building hazards.
 - The GTFS snapshot reflects December 2026 timetables, applied to all years in the study.
 - A full first `make ingest` takes many hours, mostly BDNB (S3 at ~0.3 MB/s) and the DPE API (3.4 M rows). This machine's DNS also drops briefly; downloads resume, and re-runs skip finished files.
