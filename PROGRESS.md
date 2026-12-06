@@ -4,7 +4,7 @@ Read at the start of every working session (working rule 2).
 
 ## Current phase
 
-**Phase 6 — Price-per-m² model** · started 2026-12-06 · status: **built and verified locally; waiting for the user's review**
+**Phase 6 — Price-per-m² model** · started 2026-12-06 · status: **done; waiting for the user's review**
 
 Phase 0 to Phase 5: done (Phase 5 accepted 2026-12-06).
 
@@ -15,7 +15,8 @@ Phase 0 to Phase 5: done (Phase 5 accepted 2026-12-06).
 - Green value: A-B vs F-G +18.4% flats, +24.6% houses (association, not cause: no construction year in the model).
 - Page 3 (`app/views/estimate.py`): estimate, calibrated range, measured accuracy, SHAP chart in 8 factors; checked FR and EN on the local export. Default area Paris 15e (most 2025 sales).
 - `ml/MODEL_CARD.md`; error table in both READMEs.
-- **Before page 3 works from GitHub**: push, then a real `refresh.yml` run so the Release holds the model files. Ask the user.
+- Pushed with the user's OK (CI green on `80ac351`), then a **real `refresh.yml` run** (user, 2026-12-06, run 47635773900, green in 1 h 18 min, training included). `export-dvf-2026-10-20` now holds the 3 models, `price_model_communes.parquet` and `price_model.json` next to the marts; no `fct_sales`; manifest lists them. The runner's (Linux) training matches the laptop's: baseline identical, model 12.27% vs 12.30%, coverage 81.7% vs 81.5%, page 3 mode 13.2% / 81.8%; the small gap is floating-point differences between machines. The committed `ml/results/` and README table come from the laptop run; the app's accuracy caption reads the Release metadata.
+- App checked **reading the GitHub Release** (no `VCL_APP_DATA_DIR`): page 3 renders estimate, range and SHAP chart (Paris 15e, 50 m² flat, D: 478,500 €, range 380,300-591,800 €). The first load downloads ~40 MB of models, then they are cached.
 - Note for the next DVF delivery (~April 2027): if it drops 2021, training still runs (train 2022-2024, 2022 sales get no previous-year median); `TRAIN_YEARS`/`TEST_YEAR` should then move forward one year, a decision for that refresh.
 
 ### Phase 6 brief (user, 2026-12-06)
