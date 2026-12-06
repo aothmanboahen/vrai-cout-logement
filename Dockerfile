@@ -10,7 +10,8 @@
 # Same Python as uv.lock and Streamlit Community Cloud (3.12)
 FROM python:3.12.16-slim-trixie
 
-# LightGBM's wheel needs the OpenMP runtime, absent from the slim image
+# LightGBM's wheel needs the OpenMP runtime, absent from the slim image.
+# packages.txt installs it on Streamlit Community Cloud (names only: no comments).
 RUN apt-get update \
     && apt-get install --no-install-recommends -y libgomp1 \
     && rm -rf /var/lib/apt/lists/*

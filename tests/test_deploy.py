@@ -172,3 +172,11 @@ def test_docker_image_stays_small_and_clean() -> None:
     # Streamlit Community Cloud installs the same system package
     assert "libgomp1" in dockerfile
     assert "libgomp1" in (ROOT / "packages.txt").read_text(encoding="utf-8").splitlines()
+
+
+def test_packages_txt_holds_package_names_only() -> None:
+    """Streamlit Cloud passes every word to apt-get: no comments, no blank lines."""
+    lines = (ROOT / "packages.txt").read_text(encoding="utf-8").splitlines()
+    assert lines
+    for line in lines:
+        assert line and " " not in line and not line.startswith("#"), repr(line)
