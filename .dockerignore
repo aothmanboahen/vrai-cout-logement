@@ -1,0 +1,27 @@
+# Keep the image small and free of data, models and secrets (rule 4).
+.git
+.github
+.venv
+**/__pycache__
+**/.pytest_cache
+.ruff_cache
+data/
+commute/output/
+ml/models/
+models/
+*.duckdb
+*.duckdb.wal
+*.parquet
+*.lgb
+*.joblib
+*.pkl
+.env
+.env.*
+.streamlit/secrets.toml
+transform/target/
+transform/dbt_packages/
+transform/logs/
+logs/
+notebooks/
+tests/
+docs/

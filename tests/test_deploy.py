@@ -1,0 +1,174 @@
+"""Phase 9: smoke test of the published data, pinned app requirements, Dockerfile."""
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import lightgbm as lgb
+import numpy as np
+import pandas as pd
+import pytest
+
+from app import smoke
+from ml.train import META_FILE, MODEL_FILES
+from study.line14 import RESULTS_FILE as STUDY_FILE
+
+ROOT = Path(__file__).resolve().parents[1]
+
+ROWS = {
+    "dim_commune": 1_285,
+    "mart_true_cost": 2_570,
+    "mart_commune_prices": 2_570,
+    "mart_commute": 6_425,
+    "mart_market_trends": 360,
+    "mart_energy_benchmark": 1,
+}
+
+
+@pytest.fixture(scope="module")
+def model_text() -> str:
+    rng = np.random.default_rng(0)
+    x = rng.normal(size=(200, 2))
+    data = lgb.Dataset(x, x[:, 0] + rng.normal(size=200))
+    booster = lgb.train({"verbose": -1, "num_leaves": 4}, data, num_boost_round=2)
+    return booster.model_to_string()
+
+
+@pytest.fixture
+def export(tmp_path: Path, model_text: str) -> Path:
+    """A complete export folder with the real row counts, as published."""
+    for table, n in ROWS.items():
+        pd.DataFrame({"id": range(n)}).to_parquet(tmp_path / f"{table}.parquet")
+    pd.DataFrame({"id": range(2_570)}).to_parquet(tmp_path / "price_model_communes.parquet")
+    pd.DataFrame({"id": range(6_425)}).to_parquet(tmp_path / "travel_times_2026-12-08.parquet")
+    (tmp_path / "manifest.json").write_text(json.dumps({"tables": ROWS}), encoding="utf-8")
+    for name in MODEL_FILES.values():
+        (tmp_path / name).write_bytes(model_text.encode("utf-8"))  # LF, as published
+    (tmp_path / META_FILE).write_text("{}", encoding="utf-8")
+    (tmp_path / STUDY_FILE).write_text(json.dumps({"main": {"coef": 0.0}}), encoding="utf-8")
+    return tmp_path
+
+
+def run(folder: Path) -> list[str]:
+    names = [p.name for p in folder.iterdir()]
+    return smoke.check_release(names, lambda name: (folder / name).read_bytes())
+
+
+def test_complete_export_passes(export: Path) -> None:
+    assert run(export) == []
+    assert smoke.main(["--dir", str(export)]) == 0
+
+
+def test_minimums_follow_the_scope() -> None:
+    assert smoke.minimum_rows("dim_commune.parquet") == 1_200
+    assert smoke.minimum_rows("mart_commute.parquet") == 6_000
+    assert smoke.minimum_rows("travel_times_2027-03-02.parquet") == 6_000
+    assert smoke.minimum_rows("mart_market_trends.parquet") == 288
+    assert smoke.minimum_rows("something_new.parquet") is None
+
+
+def test_truncated_table_fails(export: Path) -> None:
+    pd.DataFrame({"id": range(100)}).to_parquet(export / "mart_true_cost.parquet")
+    problems = run(export)
+    assert any("mart_true_cost.parquet: 100 rows, expected at least 2,400" in p for p in problems)
+    assert any("manifest says 2,570 rows, file has 100" in p for p in problems)
+    assert smoke.main(["--dir", str(export)]) == 1
+
+
+def test_empty_commute_fails(export: Path) -> None:
+    pd.DataFrame({"id": []}).to_parquet(export / "travel_times_2026-12-08.parquet")
+    assert any(p.startswith("travel_times_2026-12-08.parquet: 0 rows") for p in run(export))
+
+
+def test_missing_files_fail(export: Path) -> None:
+    (export / "mart_commute.parquet").unlink()
+    (export / STUDY_FILE).unlink()
+    problems = run(export)
+    assert "mart_commute.parquet: missing" in problems
+    assert any("manifest lists mart_commute" in p for p in problems)
+    assert f"{STUDY_FILE}: missing" in problems
+
+
+def test_unknown_parquet_needs_a_minimum(export: Path) -> None:
+    pd.DataFrame({"id": [1]}).to_parquet(export / "mart_new.parquet")
+    assert run(export) == ["mart_new.parquet: no minimum row count defined in app/smoke.py"]
+
+
+def test_study_without_main_estimate_fails(export: Path) -> None:
+    (export / STUDY_FILE).write_text("{}", encoding="utf-8")
+    assert run(export) == [f"{STUDY_FILE}: no main estimate"]
+
+
+# --- Pinned requirements for Streamlit Community Cloud and Docker -------------
+
+
+@pytest.mark.skipif(shutil.which("uv") is None, reason="needs uv")
+def test_app_requirements_match_the_lock() -> None:
+    """app/requirements.txt is exactly what uv exports from uv.lock (regenerate if not)."""
+    exported = subprocess.run(
+        ["uv", "export", "--only-group", "app", "--no-hashes", "--no-emit-project", "--frozen"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+
+    def pins(text: str) -> list[str]:
+        return [line for line in text.splitlines() if line and not line.startswith(("#", " "))]
+
+    committed = (ROOT / "app" / "requirements.txt").read_text(encoding="utf-8")
+    assert pins(committed) == pins(exported), (
+        "app/requirements.txt is stale: uv export --only-group app --no-hashes "
+        "--no-emit-project -o app/requirements.txt"
+    )
+
+
+def test_app_requirements_are_pinned_and_light() -> None:
+    lines = (ROOT / "app" / "requirements.txt").read_text(encoding="utf-8").splitlines()
+    pins = [line.split(";")[0].strip() for line in lines if line and line[0] not in "# "]
+    assert pins and all("==" in p for p in pins)
+    names = {p.split("==")[0].lower() for p in pins}
+    assert {"streamlit", "lightgbm", "pandas", "pyarrow", "plotly"} <= names
+    # pipeline-only tools stay out of the app's install
+    assert not names & {"dagster", "dbt-core", "dbt-duckdb", "r5py", "shap", "pre-commit"}
+
+
+# --- GitHub token: only for the API, only when set -----------------------------
+
+
+class _Response:
+    def raise_for_status(self) -> None:
+        pass
+
+
+def test_fetch_sends_the_token_to_the_api_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app import data
+
+    seen: dict[str, dict[str, str]] = {}
+
+    def fake_get(url: str, headers: dict[str, str], timeout: int) -> _Response:
+        seen[url] = headers
+        return _Response()
+
+    monkeypatch.setattr(data.requests, "get", fake_get)
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    data.fetch("https://api.github.com/repos/x/y/releases")
+    assert "Authorization" not in seen["https://api.github.com/repos/x/y/releases"]
+
+    monkeypatch.setenv("GITHUB_TOKEN", "t0ken")
+    data.fetch("https://api.github.com/repos/x/y/releases")
+    data.fetch("https://github.com/x/y/releases/download/tag/file.parquet")
+    assert seen["https://api.github.com/repos/x/y/releases"]["Authorization"] == "Bearer t0ken"
+    assert "Authorization" not in seen["https://github.com/x/y/releases/download/tag/file.parquet"]
+
+
+def test_docker_image_stays_small_and_clean() -> None:
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    ignore = (ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines()
+    assert "pip install -r app/requirements.txt" in dockerfile
+    assert "USER streamlit" in dockerfile
+    assert {"data/", ".env", ".git", "*.duckdb", "*.parquet"} <= set(ignore)
+    # Streamlit Community Cloud installs the same system package
+    assert "libgomp1" in dockerfile
+    assert "libgomp1" in (ROOT / "packages.txt").read_text(encoding="utf-8").splitlines()
