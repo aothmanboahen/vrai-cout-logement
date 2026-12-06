@@ -182,7 +182,7 @@ Every assumption and its source: `docs/assumptions.md` and `transform/dbt_projec
     "axis_price_m2": {"fr": "€ / m²", "en": "€ / m²"},
     "axis_sales": {"fr": "Ventes", "en": "Sales"},
     "legend_dept": {"fr": "Département", "en": "Département"},
-    # --- pages 3-4 (placeholders, D68) -----------------------------------------
+    # --- page 3: price estimate ----------------------------------------------
     "estimate_intro": {
         "fr": "Décrivez un bien : le modèle estime son prix à partir des ventes réelles (DVF) "
         "d'Île-de-France, donne une fourchette et explique ce qui le fait monter ou baisser.",
@@ -256,11 +256,213 @@ Every assumption and its source: `docs/assumptions.md` and `transform/dbt_projec
         "- Nominal prices, at the date of the latest known sales; this is not a valuation.\n"
         "- Method, errors and limits in detail: `ml/MODEL_CARD.md`.",
     },
-    "metro_placeholder": {
-        "fr": "**Arrive avec la phase 7.** Le prolongement de la ligne 14 (juin 2024) a-t-il fait "
-        "monter les prix près des nouvelles gares ? Une étude en différence de différences.",
-        "en": "**Coming with Phase 7.** Did the Line 14 extension (June 2024) raise prices near "
-        "the new stations? A difference-in-differences study.",
+    # --- page 4: the Line 14 study ----------------------------------------------
+    "metro_intro": {
+        "fr": "Le prolongement de la ligne 14 a ouvert le 24 juin 2024 : 8 nouvelles gares, de "
+        "Saint-Denis Pleyel à l'aéroport d'Orly. Les prix ont-ils monté autour de ces gares ? "
+        "On compare les ventes réelles (DVF) à moins de 800 m d'une nouvelle gare avec celles "
+        "situées à 1,5-3 km, avant (juillet 2021-juin 2023) et après l'ouverture (à partir de "
+        "juillet 2024).",
+        "en": "The Line 14 extension opened on 24 June 2024: 8 new stations, from Saint-Denis "
+        "Pleyel to Orly airport. Did prices rise around them? We compare real sales (DVF) within "
+        "800 m of a new station with sales 1.5-3 km away, before (July 2021-June 2023) and after "
+        "the opening (from July 2024).",
+    },
+    "study_error": {
+        "fr": "Impossible de charger les résultats de l'étude : {error}",
+        "en": "Could not load the study results: {error}",
+    },
+    "interval": {"fr": "{low} à {high}", "en": "{low} to {high}"},
+    "finding_effect": {
+        "fr": "**Résultat : les prix ont monté près des nouvelles gares.** Après l'ouverture, "
+        "les logements à moins de 800 m d'une nouvelle gare se sont vendus {effect} plus cher "
+        "au m² que ceux situés à 1,5-3 km, par rapport à 2021-2023 (intervalle à 95 % : "
+        "{interval}). Les deux tests placebo ne trouvent rien, ce qui soutient ce résultat.",
+        "en": "**Finding: prices rose near the new stations.** After the opening, homes within "
+        "800 m of a new station sold for {effect} more per m² than homes 1.5-3 km away, "
+        "compared with 2021-2023 (95% interval: {interval}). Both placebo tests find nothing, "
+        "which supports this result.",
+    },
+    "finding_pretrend": {
+        "fr": "**Résultat : pas d'effet de l'ouverture que l'on puisse démontrer.** Après "
+        "l'ouverture, les logements à moins de 800 m d'une nouvelle gare se sont vendus "
+        "{effect} au m² par rapport à ceux situés à 1,5-3 km, comparé à 2021-2023 (intervalle "
+        "à 95 % : {interval}). Mais un écart du même ordre ({placebo}) apparaît déjà entre "
+        "2021-2022 et 2022-2023, avant le premier métro : on ne peut pas l'attribuer à "
+        "l'ouverture.",
+        "en": "**Finding: no opening effect we can demonstrate.** After the opening, homes "
+        "within 800 m of a new station sold for {effect} per m² relative to homes 1.5-3 km away, "
+        "compared with 2021-2023 (95% interval: {interval}). But a gap of the same order "
+        "({placebo}) already appears between 2021-2022 and 2022-2023, before the first train "
+        "ran: it cannot be put down to the opening.",
+    },
+    "finding_ring": {
+        "fr": "**Résultat : pas d'effet de l'ouverture que l'on puisse démontrer.** Après "
+        "l'ouverture, les logements à moins de 800 m d'une nouvelle gare se sont vendus "
+        "{effect} au m² par rapport à ceux situés à 1,5-3 km (intervalle à 95 % : {interval}). "
+        "Mais le placebo trouve aussi un écart à 3-4 km ({ring}), où le métro ne devrait rien "
+        "changer : on ne peut pas attribuer l'écart à l'ouverture.",
+        "en": "**Finding: no opening effect we can demonstrate.** After the opening, homes "
+        "within 800 m of a new station sold for {effect} per m² relative to homes 1.5-3 km away "
+        "(95% interval: {interval}). But the placebo also finds a gap 3-4 km away ({ring}), "
+        "where the metro should change nothing: the gap cannot be put down to the opening.",
+    },
+    "finding_null": {
+        "fr": "**Résultat : pas d'effet mesurable.** Après l'ouverture, l'écart de prix au m² "
+        "entre les logements à moins de 800 m d'une nouvelle gare et ceux à 1,5-3 km a bougé de "
+        "{effect} par rapport à 2021-2023, mais l'intervalle à 95 % ({interval}) contient "
+        "zéro : l'absence d'effet est compatible avec les données.",
+        "en": "**Finding: no measurable effect.** After the opening, the price-per-m² gap "
+        "between homes within 800 m of a new station and homes 1.5-3 km away moved by {effect} "
+        "compared with 2021-2023, but the 95% interval ({interval}) contains zero: no effect "
+        "at all is consistent with the data.",
+    },
+    "finding_limit": {
+        "fr": "Ce que l'étude mesure : l'effet de l'**ouverture** seulement. Les gares étaient "
+        "annoncées des années avant 2021 ; une hausse liée à l'annonce ou aux travaux est déjà "
+        "dans les prix « avant ».",
+        "en": "What the study measures: the effect of the **opening** only. The stations were "
+        "announced years before 2021; any rise due to the announcement or the works is already "
+        'in the "before" prices.',
+    },
+    "metric_effect": {"fr": "Écart après l'ouverture", "en": "Gap after the opening"},
+    "metric_interval": {"fr": "Intervalle à 95 %", "en": "95% interval"},
+    "metric_sales": {"fr": "Ventes comparées", "en": "Sales compared"},
+    "event_title": {
+        "fr": "L'écart de prix, semestre par semestre",
+        "en": "The price gap, half-year by half-year",
+    },
+    "event_caption": {
+        "fr": "Chaque point : de combien les prix au m² à moins de 800 m d'une nouvelle gare "
+        "s'écartent de ceux à 1,5-3 km, par rapport au 1er semestre 2023 (point à 0). Le trait "
+        "vertical est l'intervalle à 95 %. Ouverture : 24 juin 2024 (Villejuif - Gustave "
+        "Roussy : 18 janvier 2025). Avant l'ouverture, les points devraient rester autour de "
+        "0 ; s'ils bougent déjà, un écart après n'est pas forcément dû au métro.",
+        "en": "Each point: how far prices per m² within 800 m of a new station move away from "
+        "those 1.5-3 km away, relative to the first half of 2023 (the point at 0). The vertical "
+        "line is the 95% interval. Opening: 24 June 2024 (Villejuif - Gustave Roussy: 18 "
+        "January 2025). Before the opening the points should stay around 0; if they already "
+        "move, a gap afterwards is not necessarily due to the metro.",
+    },
+    "chart_gap": {"fr": "Entre-deux (exclu)", "en": "In between (left out)"},
+    "chart_near_sales": {"fr": "Ventes à moins de 800 m", "en": "Sales within 800 m"},
+    "axis_gap_near_far": {"fr": "Écart près / loin", "en": "Near vs far gap"},
+    "axis_half_year": {"fr": "Semestre", "en": "Half-year"},
+    "ring_near": {
+        "fr": "À moins de 800 m d'une nouvelle gare",
+        "en": "Within 800 m of a new station",
+    },
+    "ring_far": {"fr": "À 1,5-3 km", "en": "1.5-3 km away"},
+    "trend_title": {"fr": "Les prix bruts", "en": "The raw prices"},
+    "trend_caption": {
+        "fr": "Prix médian au m² de toutes les ventes de chaque groupe (appartements et "
+        "maisons, sans ajustement). Les deux groupes n'ont pas le même niveau de prix : la "
+        "méthode compare leur évolution, pas leur niveau.",
+        "en": "Median price per m² of all sales in each group (flats and houses, unadjusted). "
+        "The two groups do not have the same price level: the method compares how they move, "
+        "not their level.",
+    },
+    "checks_title": {"fr": "Tests de solidité", "en": "Robustness checks"},
+    "checks_caption": {
+        "fr": "Placebos : une fausse ouverture en juillet 2022, et un anneau à 3-4 km où le "
+        "métro ne devrait rien changer ; ils devraient trouver 0 (zéro dans l'intervalle). "
+        "Variantes : sans Saint-Denis Pleyel (village olympique voisin), effets fixes zone de "
+        "gare × trimestre, et en gardant les logements déjà proches de la ligne 14.",
+        "en": "Placebos: a fake opening in July 2022, and a ring 3-4 km away where the metro "
+        "should change nothing; they should find 0 (zero inside the interval). Variants: "
+        "without Saint-Denis Pleyel (next to the Olympic village), station area × quarter "
+        "fixed effects, and keeping homes already near Line 14.",
+    },
+    "row_main": {
+        "fr": "Principal : < 800 m vs 1,5-3 km, après vs avant",
+        "en": "Main: < 800 m vs 1.5-3 km, after vs before",
+    },
+    "row_fake_opening": {
+        "fr": "Placebo : fausse ouverture en juillet 2022",
+        "en": "Placebo: fake opening in July 2022",
+    },
+    "row_fake_ring": {
+        "fr": "Placebo : anneau 3-4 km vs 1,5-3 km",
+        "en": "Placebo: 3-4 km ring vs 1.5-3 km",
+    },
+    "row_without_pleyel": {"fr": "Sans Saint-Denis Pleyel", "en": "Without Saint-Denis Pleyel"},
+    "row_station_quarter": {
+        "fr": "Effets fixes zone de gare × trimestre",
+        "en": "Station area × quarter fixed effects",
+    },
+    "row_keep_served": {
+        "fr": "En gardant les logements déjà près de la ligne 14",
+        "en": "Keeping homes already near Line 14",
+    },
+    "col_estimate": {"fr": "Estimation", "en": "Estimate"},
+    "col_effect": {"fr": "Effet", "en": "Effect"},
+    "col_interval": {"fr": "Intervalle à 95 %", "en": "95% interval"},
+    "col_zero_inside": {"fr": "Zéro dans l'intervalle ?", "en": "Zero inside the interval?"},
+    "col_sales": {"fr": "Ventes", "en": "Sales"},
+    "yes": {"fr": "Oui", "en": "Yes"},
+    "no": {"fr": "Non", "en": "No"},
+    "under_10": {"fr": "moins de 10", "en": "under 10"},
+    "stations_title": {"fr": "Les 8 nouvelles gares", "en": "The 8 new stations"},
+    "col_station": {"fr": "Gare", "en": "Station"},
+    "col_opened": {"fr": "Ouverture", "en": "Opened"},
+    "col_near_before": {"fr": "< 800 m, avant", "en": "< 800 m, before"},
+    "col_near_after": {"fr": "< 800 m, après", "en": "< 800 m, after"},
+    "col_far_before": {"fr": "1,5-3 km, avant", "en": "1.5-3 km, before"},
+    "col_far_after": {"fr": "1,5-3 km, après", "en": "1.5-3 km, after"},
+    "study_method_title": {"fr": "Méthode", "en": "Method"},
+    "study_method": {
+        "fr": "- **Différence de différences** : log(prix/m²) ~ près × après + surface + pièces "
+        "+ type + effets fixes commune + effets fixes trimestre. L'effet est l'écart près/loin "
+        "après l'ouverture, moins le même écart avant.\n"
+        "- **Gares** : positions du GTFS d'Île-de-France Mobilités ; dates d'ouverture des "
+        "communiqués RATP / SGP / IDFM. Distances en Lambert-93 (EPSG:2154). Chaque vente est "
+        "rattachée à la nouvelle gare la plus proche.\n"
+        "- **Près** : à moins de 800 m d'une nouvelle gare et à plus de 800 m d'une ancienne "
+        "gare de la ligne 14 (ces logements avaient déjà la ligne). **Loin** : 1,5-3 km. "
+        "800 m-1,5 km exclus.\n"
+        "- **Villejuif - Gustave Roussy** a ouvert le 18 janvier 2025 : pour elle, « après » "
+        "commence en juillet 2025.\n"
+        "- **Intervalle à 95 %** : bootstrap sauvage par grappes (zones de gare, poids de "
+        "Webb), car avec 8 zones de gare les erreurs-types classiques sont trop étroites.\n"
+        "- Code et détails : `study/README.md`.",
+        "en": "- **Difference-in-differences**: log(price/m²) ~ near × after + size + rooms + "
+        "type + commune fixed effects + quarter fixed effects. The effect is the near/far gap "
+        "after the opening, minus the same gap before.\n"
+        "- **Stations**: positions from the Île-de-France Mobilités GTFS; opening dates from "
+        "the RATP / SGP / IDFM press releases. Distances in Lambert-93 (EPSG:2154). Each sale "
+        "is assigned to the nearest new station.\n"
+        "- **Near**: within 800 m of a new station and more than 800 m from an older Line 14 "
+        "station (those homes already had the line). **Far**: 1.5-3 km. 800 m-1.5 km left "
+        "out.\n"
+        '- **Villejuif - Gustave Roussy** opened on 18 January 2025: for it, "after" starts '
+        "in July 2025.\n"
+        "- **95% interval**: wild cluster bootstrap (station areas, Webb weights), because with "
+        "8 station areas the usual standard errors are too narrow.\n"
+        "- Code and details: `study/README.md`.",
+    },
+    "study_limits_title": {"fr": "Limites", "en": "Limits"},
+    "study_limits": {
+        "fr": "- **Effet de l'ouverture seulement** : les gares étaient annoncées des années "
+        "avant 2021 ; une hausse due à l'annonce ou aux travaux est déjà dans les prix "
+        "« avant ».\n"
+        "- **Peu de zones** : 8 zones de gare (aucune vente près de l'aéroport d'Orly, très "
+        "peu près de Thiais - Orly) : l'incertitude est large.\n"
+        "- **Autres changements au même moment** : Jeux olympiques 2024 et village olympique "
+        "près de Saint-Denis Pleyel (test sans Pleyel) ; les lignes 15, 16 et 17 ouvriront "
+        "après la fin de nos données.\n"
+        "- DVF ne dit rien de l'état ni de l'étage : si les biens vendus près des gares ont "
+        "changé de nature, l'écart le reflète en partie.\n"
+        "- Ventes jusqu'en juin 2026 : deux ans après l'ouverture au plus.",
+        "en": "- **Opening effect only**: the stations were announced years before 2021; any "
+        'rise due to the announcement or the works is already in the "before" prices.\n'
+        "- **Few areas**: 8 station areas (no sales near Orly airport, very few near Thiais - "
+        "Orly): the uncertainty is wide.\n"
+        "- **Other changes at the same time**: the 2024 Olympics and the Olympic village near "
+        "Saint-Denis Pleyel (checked without Pleyel); lines 15, 16 and 17 open after our data "
+        "ends.\n"
+        "- DVF says nothing about condition or floor: if the homes sold near the stations "
+        "changed in kind, the gap partly reflects it.\n"
+        "- Sales up to June 2026: at most two years after the opening.",
     },
 }
 
@@ -282,3 +484,16 @@ def eur(amount: float) -> str:
     if lang() == "fr":
         return f"{rounded:,.0f} €".replace(",", " ")
     return f"€{rounded:,.0f}"
+
+
+def pct(value: float, decimals: int = 1, sign: bool = True) -> str:
+    """A percentage in the current language's style: +2,3 % (fr) or +2.3% (en)."""
+    text = f"{value:+.{decimals}f}" if sign else f"{value:.{decimals}f}"
+    if lang() == "fr":
+        return text.replace(".", ",").replace("-", "−") + " %"
+    return text.replace("-", "−") + "%"
+
+
+def count(n: int) -> str:
+    """A whole number with the current language's thousands separator: 35 053 / 35,053."""
+    return f"{n:,}".replace(",", " ") if lang() == "fr" else f"{n:,}"

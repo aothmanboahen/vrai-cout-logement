@@ -225,3 +225,72 @@ def test_page3_estimate_range_and_shap_add_up() -> None:
     start, effects = explain(models["estimate"], paris)
     rebuilt = start * np.prod([1 + e / 100 for e in effects.values()])
     assert rebuilt == pytest.approx(p["estimate"], rel=1e-6)  # SHAP effects multiply out exactly
+
+
+def _study_result() -> dict:
+    from study import line14
+    from tests.test_study import _synthetic_sales
+
+    sample, new = _synthetic_sales(n_per_cell=50)
+    return line14.analyse(sample, new)
+
+
+def _with(main: list, fake_opening: list, fake_ring: list) -> dict:
+    return {
+        "main": {"ci95_pct": main},
+        "placebos": {
+            "fake_opening_2022": {"ci95_pct": fake_opening},
+            "fake_ring_3_4km": {"ci95_pct": fake_ring},
+        },
+    }
+
+
+@pytest.mark.parametrize(
+    ("main", "fake_opening", "fake_ring", "expected"),
+    [
+        ([0.5, 4.0], [-1.0, 1.0], [-2.0, 2.0], "effect"),
+        ([-0.5, 4.0], [-1.0, 1.0], [-2.0, 2.0], "null"),  # zero inside: no claim
+        ([0.2, 5.8], [0.3, 12.1], [-3.7, 1.9], "pretrend"),  # the July 2022 fake opening fails
+        ([0.5, 4.0], [-1.0, 1.0], [0.4, 2.0], "ring"),
+        ([0.5, None], [None, 1.0], [-2.0, 2.0], "effect"),  # unbounded side reaches 0
+    ],
+)
+def test_page4_verdict_needs_the_placebos_to_pass(
+    main: list, fake_opening: list, fake_ring: list, expected: str
+) -> None:
+    from app.views.metro import verdict
+
+    assert verdict(_with(main, fake_opening, fake_ring)) == expected
+
+
+@pytest.mark.parametrize("language", ["fr", "en"])
+def test_page4_charts_and_tables_build_from_the_study(language: str) -> None:
+    import streamlit as st
+
+    from app.views import metro
+
+    st.session_state["lang"] = language
+    result = _study_result()
+    event = metro._event_chart(result["event_study"]["points"])
+    assert len(event.data[0].x) == len(result["event_study"]["points"])
+    assert event.layout.shapes  # the left-out half-years are shaded
+    assert len(metro._trend_chart(result["trends"]).data) == 2  # near and far
+    table = metro._estimate_rows(result)
+    assert len(table) == 6
+    stations = metro._station_rows(result["stations"])
+    assert len(stations) == 4
+    assert metro.verdict(result) == "effect"  # the synthetic data has a real +10.5% effect
+    assert metro._half_label("2024H2") == ("2024 S2" if language == "fr" else "2024 H2")
+    del st.session_state["lang"]
+
+
+def test_percent_format_follows_the_language() -> None:
+    import streamlit as st
+
+    from app.i18n import pct
+
+    st.session_state["lang"] = "fr"
+    assert pct(2.345) == "+2,3 %" and pct(-1.0) == "−1,0 %"
+    st.session_state["lang"] = "en"
+    assert pct(2.345) == "+2.3%"
+    del st.session_state["lang"]

@@ -7,7 +7,7 @@ Streamlit app, French and English, four pages:
 | **Où puis-je vraiment acheter ?** | Salary, deposit, rate, job hub, type, size, maximum commute → map of the true 10-year cost, the 10 cheapest areas with a cost breakdown and risk flags, and every assumption in "How is this calculated?" |
 | **Le marché** | Price per m² by département over time, sales volume, flats vs houses, and 3 findings from [`notebooks/01_eda.ipynb`](../notebooks/01_eda.ipynb) |
 | **Estimer un bien** | Price estimate for a described home (commune, type, size, rooms, energy label): estimate, 10-90% range calibrated on 2024, the 2025 test accuracy, and a SHAP chart of what pushes the price up or down. Model files from the same Release (D74-D76); see `ml/MODEL_CARD.md` |
-| **L'effet métro** | Placeholder until the Phase 7 Line 14 study (D68) |
+| **L'effet métro** | The Line 14 study: finding sentence chosen from the numbers (effect, or no demonstrable effect when a placebo fails), event-study chart, raw near/far prices, placebo and robustness table, the 8 stations, method and limits. Results from the same Release (D85); see `study/README.md` |
 
 ```bash
 make app                                          # data from the latest export Release on GitHub, then open the URL below

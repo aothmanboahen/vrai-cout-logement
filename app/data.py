@@ -19,6 +19,7 @@ import streamlit as st
 
 from ingestion.config import USER_AGENT
 from ml.train import COMMUNES_FILE, META_FILE, MODEL_FILES
+from study.line14 import RESULTS_FILE as STUDY_FILE
 
 REPO = "aothmanboahen/vrai-cout-logement"
 RELEASE_PREFIX = "export-dvf-"
@@ -104,6 +105,16 @@ def load_price_model() -> tuple[dict[str, lgb.Booster], pd.DataFrame, dict[str, 
     inputs = pd.read_parquet(io.BytesIO(read(COMMUNES_FILE)))
     meta = json.loads(read(META_FILE))
     return models, inputs, meta
+
+
+@st.cache_data(ttl=CACHE_SECONDS, show_spinner=False)
+def load_study() -> dict[str, Any]:
+    """Page 4's Line 14 study results, from the same Release (or VCL_APP_DATA_DIR) (D85)."""
+    local = os.environ.get("VCL_APP_DATA_DIR")
+    if local:
+        return json.loads((Path(local) / STUDY_FILE).read_text(encoding="utf-8"))
+    _, assets = _release_assets()
+    return _get(assets[STUDY_FILE]).json()
 
 
 def boundaries_geojson(communes: pd.DataFrame, tolerance_deg: float = 0.0005) -> dict[str, Any]:
