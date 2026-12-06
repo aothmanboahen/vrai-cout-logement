@@ -183,12 +183,78 @@ Every assumption and its source: `docs/assumptions.md` and `transform/dbt_projec
     "axis_sales": {"fr": "Ventes", "en": "Sales"},
     "legend_dept": {"fr": "Département", "en": "Département"},
     # --- pages 3-4 (placeholders, D68) -----------------------------------------
-    "estimate_placeholder": {
-        "fr": "**Arrive avec la phase 6.** Décrivez un bien (commune, surface, pièces, étiquette "
-        "énergie) et obtenez une estimation de prix avec sa fourchette, et une explication "
-        "(SHAP) de ce qui la fait monter ou baisser.",
-        "en": "**Coming with Phase 6.** Describe a home (area, size, rooms, energy class) and get "
-        "a price estimate with its range, and an explanation (SHAP) of what pushes it up or down.",
+    "estimate_intro": {
+        "fr": "Décrivez un bien : le modèle estime son prix à partir des ventes réelles (DVF) "
+        "d'Île-de-France, donne une fourchette et explique ce qui le fait monter ou baisser.",
+        "en": "Describe a home: the model estimates its price from real sales (DVF) in "
+        "Île-de-France, gives a range and explains what pushes it up or down.",
+    },
+    "model_error": {
+        "fr": "Impossible de charger le modèle de prix : {error}",
+        "en": "Could not load the price model: {error}",
+    },
+    "in_commune": {"fr": "Commune (ou arrondissement)", "en": "Area (commune or arrondissement)"},
+    "in_energy": {"fr": "Étiquette énergie (DPE)", "en": "Energy label (DPE)"},
+    "in_energy_help": {
+        "fr": "Vous ne la connaissez pas ? D est la plus courante parmi les ventes.",
+        "en": "Don't know it? D is the most common among sales.",
+    },
+    "in_rooms": {"fr": "Pièces principales", "en": "Main rooms"},
+    "estimate_result": {
+        "fr": "Estimation au prix de {date} (dernières ventes connues)",
+        "en": "Estimate at {date} prices (latest known sales)",
+    },
+    "estimate_price": {"fr": "Prix estimé", "en": "Estimated price"},
+    "estimate_m2": {"fr": "Prix au m²", "en": "Price per m²"},
+    "estimate_range": {
+        "fr": "**Fourchette : {low} à {high}** ({low_m2} à {high_m2} par m²). Le modèle vise "
+        "8 ventes sur 10 dans cette fourchette : un prix en dehors n'est pas impossible.",
+        "en": "**Range: {low} to {high}** ({low_m2} to {high_m2} per m²). The model aims to "
+        "put 8 sales out of 10 inside this range: a price outside it is not impossible.",
+    },
+    "estimate_accuracy": {
+        "fr": "Testé sur les ventes de 2025 avec un modèle entraîné sur 2021-2024, en ne "
+        "connaissant que la commune (comme ici) : erreur médiane {pct} %, et {coverage} % des "
+        "ventes dans la fourchette.",
+        "en": "Tested on 2025 sales with a model trained on 2021-2024, knowing only the area "
+        "(as here): median error {pct}%, and {coverage}% of sales inside the range.",
+    },
+    "why_title": {"fr": "Pourquoi ce prix ?", "en": "Why this price?"},
+    "why_caption": {
+        "fr": "Point de départ : {start}/m², le prix moyen du modèle. Chaque barre montre de "
+        "combien un facteur fait monter (+) ou baisser (−) le prix. Méthode : valeurs SHAP.",
+        "en": "Starting point: {start}/m², the model's average price. Each bar shows how much "
+        "a factor pushes the price up (+) or down (−). Method: SHAP values.",
+    },
+    "axis_effect": {
+        "fr": "Effet sur le prix (départ : {start}/m²)",
+        "en": "Effect on the price (start: {start}/m²)",
+    },
+    "why_factor": {"fr": "Facteur", "en": "Factor"},
+    "why_effect": {"fr": "Effet (%)", "en": "Effect (%)"},
+    "grp_location": {"fr": "Emplacement", "en": "Location"},
+    "grp_local_prices": {
+        "fr": "Prix de la commune l'an dernier",
+        "en": "Area's prices last year",
+    },
+    "grp_income": {"fr": "Niveau de vie de la commune", "en": "Area's living standard"},
+    "grp_surface": {"fr": "Surface", "en": "Size"},
+    "grp_rooms": {"fr": "Nombre de pièces", "en": "Number of rooms"},
+    "grp_type": {"fr": "Appartement ou maison", "en": "Flat or house"},
+    "grp_energy": {"fr": "Étiquette énergie", "en": "Energy label"},
+    "grp_date": {"fr": "Date", "en": "Date"},
+    "estimate_limits_title": {"fr": "Limites de l'estimation", "en": "Limits of the estimate"},
+    "estimate_limits": {
+        "fr": "- DVF ne dit rien de l'état du bien, de l'étage, de la vue, du parking ni des "
+        "travaux : deux biens identiques ici peuvent valoir très différemment.\n"
+        "- Le bien est placé au centre de population de la commune, pas à son adresse.\n"
+        "- Prix nominaux, à la date des dernières ventes connues ; ce n'est pas une expertise.\n"
+        "- Méthode, erreurs et limites détaillées : `ml/MODEL_CARD.md`.",
+        "en": "- DVF says nothing about condition, floor, view, parking or works: two homes "
+        "identical here can be worth very different amounts.\n"
+        "- The home is placed at the area's population centre, not at its address.\n"
+        "- Nominal prices, at the date of the latest known sales; this is not a valuation.\n"
+        "- Method, errors and limits in detail: `ml/MODEL_CARD.md`.",
     },
     "metro_placeholder": {
         "fr": "**Arrive avec la phase 7.** Le prolongement de la ligne 14 (juin 2024) a-t-il fait "

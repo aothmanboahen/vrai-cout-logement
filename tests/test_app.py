@@ -180,3 +180,48 @@ def test_quarter_labels_follow_the_language() -> None:
     q = pd.Series(["2021-07-01", "2026-04-01"])
     assert _quarter_label(q, "fr").tolist() == ["2021 T3", "2026 T2"]
     assert _quarter_label(q, "en").tolist() == ["2021 Q3", "2026 Q2"]
+
+
+def _tiny_price_model():
+    """A small model on synthetic sales, with page 3's per-commune inputs."""
+    import numpy as np
+
+    from ml import train
+    from ml.features import build_features, yearly_medians
+    from tests.test_ml import COMMUNES, _sales
+
+    rng = np.random.default_rng(1)
+    rows = []
+    for commune, level in (("75101", 10000.0), ("94017", 4000.0)):
+        surface = rng.uniform(20, 120, 400)
+        price = level * (1.3 - surface / 200) * rng.lognormal(0, 0.05, 400)
+        rows.append(_sales([(commune, "flat", 2024, p) for p in price]).assign(surface_m2=surface))
+    sales = pd.concat(rows, ignore_index=True)
+    frame = build_features(sales, COMMUNES, yearly_medians(sales, 10))
+    params = {**train.PARAMS, "num_threads": 1}
+    models = {k: train.fit(k, frame, rounds=100, params=params) for k in train.MODEL_FILES}
+    inputs, _ = train.app_inputs(sales, COMMUNES, 10)  # the path main() takes
+    return models, inputs
+
+
+def test_page3_estimate_range_and_shap_add_up() -> None:
+    import numpy as np
+
+    from app.views.estimate import GROUPS, explain, home_row
+    from ml.features import FEATURES
+    from ml.train import predict
+
+    models, inputs = _tiny_price_model()
+    assert sorted(f for g in GROUPS.values() for f in g) == sorted(FEATURES)  # nothing left out
+
+    paris = home_row(inputs, "75101", "flat", 50, 2, "D")
+    champigny = home_row(inputs, "94017", "flat", 50, 2, "D")
+    assert len(paris) == 1 and paris["energy_source"].iloc[0] == "dpe_exact"
+    assert paris["latitude"].iloc[0] == 48.8620  # placed at the population centre (D75)
+    p, c = predict(models, paris).iloc[0], predict(models, champigny).iloc[0]
+    assert p["estimate"] > 2 * c["estimate"]
+    assert p["low"] <= p["estimate"] <= p["high"]
+
+    start, effects = explain(models["estimate"], paris)
+    rebuilt = start * np.prod([1 + e / 100 for e in effects.values()])
+    assert rebuilt == pytest.approx(p["estimate"], rel=1e-6)  # SHAP effects multiply out exactly

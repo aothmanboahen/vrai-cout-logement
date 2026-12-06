@@ -11,12 +11,14 @@ import os
 from pathlib import Path
 from typing import Any
 
+import lightgbm as lgb
 import pandas as pd
 import requests
 import shapely
 import streamlit as st
 
 from ingestion.config import USER_AGENT
+from ml.train import COMMUNES_FILE, META_FILE, MODEL_FILES
 
 REPO = "aothmanboahen/vrai-cout-logement"
 RELEASE_PREFIX = "export-dvf-"
@@ -54,6 +56,14 @@ def _get(url: str) -> requests.Response:
     return response
 
 
+def _release_assets() -> tuple[str, dict[str, str]]:
+    """Tag and download URL per file name of the newest export Release."""
+    release = latest_release(
+        _get(f"https://api.github.com/repos/{REPO}/releases?per_page=100").json()
+    )
+    return release["tag_name"], {a["name"]: a["browser_download_url"] for a in release["assets"]}
+
+
 @st.cache_data(ttl=CACHE_SECONDS, show_spinner=False)
 def load_tables() -> tuple[dict[str, pd.DataFrame], dict[str, Any]]:
     """Every table the app uses, plus the Release's manifest (date, licence note)."""
@@ -65,14 +75,35 @@ def load_tables() -> tuple[dict[str, pd.DataFrame], dict[str, Any]]:
         manifest["release"] = f"local: {folder}"
         return tables, manifest
 
-    release = latest_release(
-        _get(f"https://api.github.com/repos/{REPO}/releases?per_page=100").json()
-    )
-    assets = {a["name"]: a["browser_download_url"] for a in release["assets"]}
+    tag, assets = _release_assets()
     tables = {t: pd.read_parquet(io.BytesIO(_get(assets[f"{t}.parquet"]).content)) for t in TABLES}
     manifest = _get(assets["manifest.json"]).json()
-    manifest["release"] = release["tag_name"]
+    manifest["release"] = tag
     return tables, manifest
+
+
+@st.cache_resource(ttl=CACHE_SECONDS, show_spinner=False)
+def load_price_model() -> tuple[dict[str, lgb.Booster], pd.DataFrame, dict[str, Any]]:
+    """Page 3's models (estimate, 10th and 90th percentile), inputs and metadata.
+
+    From the same Release (or VCL_APP_DATA_DIR) as the tables (D74).
+    """
+    local = os.environ.get("VCL_APP_DATA_DIR")
+    if local:
+        folder = Path(local)
+
+        def read(name: str) -> bytes:
+            return (folder / name).read_bytes()
+    else:
+        _, assets = _release_assets()
+
+        def read(name: str) -> bytes:
+            return _get(assets[name]).content
+
+    models = {k: lgb.Booster(model_str=read(f).decode("utf-8")) for k, f in MODEL_FILES.items()}
+    inputs = pd.read_parquet(io.BytesIO(read(COMMUNES_FILE)))
+    meta = json.loads(read(META_FILE))
+    return models, inputs, meta
 
 
 def boundaries_geojson(communes: pd.DataFrame, tolerance_deg: float = 0.0005) -> dict[str, Any]:

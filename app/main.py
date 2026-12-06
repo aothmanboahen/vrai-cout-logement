@@ -1,7 +1,7 @@
 """Streamlit entry point: `make app` (= uv run streamlit run app/main.py).
 
 Four pages, FR/EN toggle in the sidebar, data from the latest export Release
-(app/data.py). Pages 3 and 4 are placeholders until Phases 6 and 7 (D68).
+(app/data.py). Page 4 is a placeholder until Phase 7 (D68).
 """
 
 import sys
