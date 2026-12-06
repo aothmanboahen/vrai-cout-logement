@@ -43,3 +43,33 @@ jobs:
       # sample instead of being skipped
       - name: pytest (offline tests, plus the sample warehouse)
         run: uv run pytest
+
+  # The deployed app (Phase 9): build the Docker image from app/requirements.txt
+  # only, then, inside it, load every Parquet file of the newest export Release
+  # and check minimum row counts (app/smoke.py, D91), and start the app.
+  app-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the app image
+        run: docker build -t vcl-app .
+      - name: Smoke test of the published data, inside the image
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: docker run --rm -e GITHUB_TOKEN vcl-app python -m app.smoke
+      - name: The app starts and answers
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          docker run -d --name app -p 8501:8501 -e GITHUB_TOKEN vcl-app
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:8501/_stcore/health && break
+            sleep 2
+          done
+          curl -fsS http://localhost:8501/_stcore/health
+          curl -fsS -o /dev/null http://localhost:8501/
+          echo "app up: $(docker inspect --format '{{.Config.Image}}' app)"
+      - name: App logs
+        if: always()
+        run: docker logs app 2>&1 | tail -50 || true

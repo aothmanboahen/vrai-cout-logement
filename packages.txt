@@ -1,0 +1,3 @@
+# Debian packages for Streamlit Community Cloud (one per line).
+# LightGBM needs the OpenMP runtime.
+libgomp1

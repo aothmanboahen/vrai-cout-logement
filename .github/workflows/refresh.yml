@@ -143,6 +143,10 @@ jobs:
         if: always()
         run: df -h / && du -sh data/raw data/dvf.duckdb || true
 
+      # A truncated or broken export never reaches the public app (D91)
+      - name: Smoke test of the export
+        run: uv run python -m app.smoke --dir data/export
+
       - uses: actions/upload-artifact@v7
         with:
           name: export-${{ needs.check.outputs.tag }}

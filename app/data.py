@@ -51,16 +51,26 @@ def latest_release(releases: list[dict[str, Any]]) -> dict[str, Any]:
     return max(exports, key=lambda r: r["tag_name"])
 
 
-def _get(url: str) -> requests.Response:
-    response = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=60)
+def fetch(url: str) -> requests.Response:
+    """GET a URL with the project's User-Agent; raises on an HTTP error.
+
+    GitHub allows 60 unauthenticated API calls per hour and per IP address, and
+    CI runners and Streamlit Community Cloud share addresses: when GITHUB_TOKEN
+    is set (CI, or a Streamlit secret), API calls send it. Read-only, public data.
+    """
+    headers = {"User-Agent": USER_AGENT}
+    token = os.environ.get("GITHUB_TOKEN")
+    if token and url.startswith("https://api.github.com/"):
+        headers["Authorization"] = f"Bearer {token}"
+    response = requests.get(url, headers=headers, timeout=60)
     response.raise_for_status()
     return response
 
 
-def _release_assets() -> tuple[str, dict[str, str]]:
+def release_assets() -> tuple[str, dict[str, str]]:
     """Tag and download URL per file name of the newest export Release."""
     release = latest_release(
-        _get(f"https://api.github.com/repos/{REPO}/releases?per_page=100").json()
+        fetch(f"https://api.github.com/repos/{REPO}/releases?per_page=100").json()
     )
     return release["tag_name"], {a["name"]: a["browser_download_url"] for a in release["assets"]}
 
@@ -76,9 +86,9 @@ def load_tables() -> tuple[dict[str, pd.DataFrame], dict[str, Any]]:
         manifest["release"] = f"local: {folder}"
         return tables, manifest
 
-    tag, assets = _release_assets()
-    tables = {t: pd.read_parquet(io.BytesIO(_get(assets[f"{t}.parquet"]).content)) for t in TABLES}
-    manifest = _get(assets["manifest.json"]).json()
+    tag, assets = release_assets()
+    tables = {t: pd.read_parquet(io.BytesIO(fetch(assets[f"{t}.parquet"]).content)) for t in TABLES}
+    manifest = fetch(assets["manifest.json"]).json()
     manifest["release"] = tag
     return tables, manifest
 
@@ -96,10 +106,10 @@ def load_price_model() -> tuple[dict[str, lgb.Booster], pd.DataFrame, dict[str, 
         def read(name: str) -> bytes:
             return (folder / name).read_bytes()
     else:
-        _, assets = _release_assets()
+        _, assets = release_assets()
 
         def read(name: str) -> bytes:
-            return _get(assets[name]).content
+            return fetch(assets[name]).content
 
     models = {k: lgb.Booster(model_str=read(f).decode("utf-8")) for k, f in MODEL_FILES.items()}
     inputs = pd.read_parquet(io.BytesIO(read(COMMUNES_FILE)))
@@ -113,8 +123,8 @@ def load_study() -> dict[str, Any]:
     local = os.environ.get("VCL_APP_DATA_DIR")
     if local:
         return json.loads((Path(local) / STUDY_FILE).read_text(encoding="utf-8"))
-    _, assets = _release_assets()
-    return _get(assets[STUDY_FILE]).json()
+    _, assets = release_assets()
+    return fetch(assets[STUDY_FILE]).json()
 
 
 def boundaries_geojson(communes: pd.DataFrame, tolerance_deg: float = 0.0005) -> dict[str, Any]:
