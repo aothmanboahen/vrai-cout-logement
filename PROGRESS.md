@@ -4,9 +4,11 @@ Read at the start of every working session (working rule 2).
 
 ## Current phase
 
-**Phase 7 — Signature study: Line 14 effect** · started 2026-12-06 · status: **done; waiting for the user's review**
+**Phase 7 — Signature study: Line 14 effect** · started 2026-12-06 · status: **done; accepted by the user 2026-12-06**
 
-Phase 0 to Phase 6: done (Phase 6 accepted 2026-12-06 when the user sent the Phase 7 brief).
+Phase 0 to Phase 7: done (Phase 7 accepted 2026-12-06).
+
+**Next: Phase 9, then Phase 8 as the last phase** (D89). Waiting for the user's Phase 9 brief.
 
 ### Phase 7 progress
 
@@ -193,6 +195,7 @@ Staging (DVF, Filosofi, COG, housing, DPE, BDNB, Géorisques); `int_sales__resid
 | D86 | 2026-12-06 | Page 4's finding sentence is **chosen from the numbers**: "effect" only if the main interval excludes 0 and both placebo intervals contain 0; otherwise "no demonstrable effect" (pretrend / ring) or "no measurable effect" (null) | A refresh may change the numbers; the wording must never claim more than the placebos allow. |
 | D87 | 2026-12-06 | Placebo ring = **3-4 km vs the same 1.5-3 km control**; fake opening = before data only (Jul 2021-Jun 2023), fake "after" from July 2022; event study in calendar half-years over all periods, reference 2023H1 | Each placebo keeps everything else identical to the main estimate, so a non-zero result can only come from what is being tested (distance, timing). |
 | D88 | 2026-12-06 | Opening dates come from the **joint RATP / SGP / IDFM press releases**, not an IDFM dataset; positions from the IDFM GTFS | IDFM's station datasets carry no opening date, and its website refuses automated requests (HTTP 403). The co-signed press releases are the primary source; each row of `line14_openings.csv` cites its PDF. |
+| D89 | 2026-12-06 | **Phase 9 runs before Phase 8; Phase 8 becomes the last phase** (user) | The user's choice, to fit the project's structure and workflow. Phase numbers stay as in the plan; only the order changes. |
 | D21 | 2026-12-01 | Live URL checks are pytest tests marked `network`, excluded from `make test` | `make test` must stay offline and deterministic (CI); `uv run pytest -m network` re-checks sources on demand. |
 
 ## Open questions
