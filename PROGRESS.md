@@ -4,7 +4,7 @@ Read at the start of every working session (working rule 2).
 
 ## Current phase
 
-**Phase 5 — The app** · started 2026-12-04 (planned 18–31 Jan 2027) · status: **in progress**
+**Phase 5 — The app** · started 2026-12-04 (planned 18–31 Jan 2027) · status: **done, accepted by the user 2026-12-06, both done-when checks met**; next: Phase 6 on the user's "next"
 
 Phase 0 to Phase 4: done (Phase 4 accepted 2026-12-04).
 
@@ -14,7 +14,7 @@ Phase 0 to Phase 4: done (Phase 4 accepted 2026-12-04).
 - App (`app/`): 4 pages run locally on the export (`VCL_APP_DATA_DIR=data/export`), FR/EN; page 1 reproduces `mart_true_cost` exactly (test). EDA notebook `notebooks/01_eda.ipynb` (3 findings, recomputed live on page 2).
 - Pushed with the user's OK (CI and docs green on `e035109`), then a **real `refresh.yml` run** (user, 2026-12-04, run 47413293699, green): `export-dvf-2026-10-20` now holds `mart_market_trends` (360 rows, 20 quarters, smallest cell 19 sales) and no DECIMAL column in any file (D72); D65 holds (1,224 small commune cells, none with its own median or quartiles); counts match the manifest.
 - App checked **reading the GitHub Release** (no `VCL_APP_DATA_DIR`): pages 1 and 2 render, sidebar names the Release. Fixed on the way: English chart axes said "2021 T3" instead of "2021 Q3" (test added).
-- Done-when check left to the user: a non-technical person explains page 1.
+- Final check 2026-12-06, app reading the GitHub Release: all 4 pages render (3 and 4 are placeholders, D68); CI green on the last commit; tests 333 passed. Done when: "all 4 pages run locally" met; "a non-technical person can explain page 1" met: the user showed page 1 to a non-technical person on 2026-12-06, who was very happy with it (reported by the user).
 
 ### Phase 5 brief (user, 2026-12-04)
 
