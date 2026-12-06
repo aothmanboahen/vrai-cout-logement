@@ -4,7 +4,7 @@ Read at the start of every working session (working rule 2).
 
 ## Current phase
 
-**Phase 7 — Signature study: Line 14 effect** · started 2026-12-06 · status: **built and verified locally; waiting for the user's review**
+**Phase 7 — Signature study: Line 14 effect** · started 2026-12-06 · status: **done; waiting for the user's review**
 
 Phase 0 to Phase 6: done (Phase 6 accepted 2026-12-06 when the user sent the Phase 7 brief).
 
@@ -17,7 +17,7 @@ Phase 0 to Phase 6: done (Phase 6 accepted 2026-12-06 when the user sent the Pha
 - Dagster asset `study/line14` (deps `fct_sales`, `download/gtfs`) before the export; `line14_study.json` exported to the Release (D85). Published: estimates and counts ≥ 10 sales only (D65).
 - Page 4 (`app/views/metro.py`): finding sentence chosen from the numbers (effect / pretrend / ring / null, D86), event-study chart, raw near/far medians, checks table, stations, method, limits. Checked FR and EN on the local export.
 - `study/README.md` (finding, chart, placebos, design, limits); short section in both READMEs; chart `docs/line14_event_study.png` (screenshot of page 4).
-- **Before page 4 works from GitHub**: push, then a real `refresh.yml` run so the Release holds `line14_study.json`. Ask the user.
+- Pushed (user approval) and published: CI green on `b7dec63`; real `refresh.yml` run [47671965938](https://github.com/aothmanboahen/vrai-cout-logement/actions/runs/47671965938) succeeded in 1 h 20 (16:15-17:35 UTC). Release `export-dvf-2026-10-20` now holds `line14_study.json` (in the manifest, no `fct_sales`, no count under 10). Its numbers equal the local run, except the station-area x quarter variant: +2.809% on GitHub (Linux) vs +2.807% locally, both shown as +2.8%; that design is rank-deficient, so the pseudo-inverse picks a slightly different solution on each platform. Page 4 checked FR and EN with the app reading the Release. Dagster screenshot retaken with the `ml` and `study` steps.
 
 ### Phase 7 brief (user, 2026-12-06)
 
