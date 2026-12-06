@@ -135,8 +135,8 @@ jobs:
       - name: dbt test on the whole warehouse
         run: uv run dbt test --project-dir transform --profiles-dir transform
 
-      # Phase 6 (D56): the price model joins the Dagster graph, so the job above
-      # retrains it; nothing to add here.
+      # The price model (ml/price_model) is an asset of the job above: it is
+      # retrained there and exported with the tables (D56, D74).
 
       - name: Disk used
         if: always()

@@ -18,7 +18,7 @@ make orchestrate   # = uv run dagster dev -m orchestration.definitions, UI on ht
 | `commute` | `commute/travel_times` | `commute/travel_times.py` (r5py), **only if** the matrix for the GTFS reference day and walking speed is missing |
 | `export` | `export/parquet` | `orchestration/export.py`: the aggregated marts and the commute matrix to `data/export/` |
 
-The price model (Phase 6) and the Line 14 study (Phase 7) join the graph in their own phases (D56).
+The price model (`ml/price_model`, Phase 6) trains after dbt and before the export, which publishes it (D74). The Line 14 study (Phase 7) joins the graph in its own phase (D56).
 
 ## Choices worth knowing
 

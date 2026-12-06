@@ -114,8 +114,14 @@ def test_asset_graph_links_the_whole_pipeline() -> None:
         "intermediate/int_commune__population_centre",
     }
     assert "commute/travel_times" in parents("marts", "mart_commute")
+    assert parents("ml", "price_model") == {
+        "marts/fct_sales",
+        "marts/dim_commune",
+        "intermediate/int_commune__population_centre",
+    }
     assert parents("export", "parquet") == {f"marts/{t}" for t in EXPORT_TABLES} | {
-        "commute/travel_times"
+        "commute/travel_times",
+        "ml/price_model",
     }
     # load_raw recreates the warehouse file: seeds must be built after it
     assert {f"raw/{t}" for t in RAW_TABLES} <= parents("reference", "job_hubs")

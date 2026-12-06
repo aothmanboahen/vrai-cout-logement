@@ -6,12 +6,13 @@ Groups, in pipeline order:
 - staging / intermediate / marts / reference : every dbt model and seed
   (dagster-dbt), linked to raw.* through the dbt sources;
 - commute   : the r5py travel-time matrix, the dbt source of mart_commute;
-- export    : the aggregated Parquet files published by refresh.yml.
+- ml        : the price-per-m² model (ml/train.py), retrained on every refresh;
+- export    : the aggregated Parquet files and the model, published by refresh.yml.
 
-The price model (Phase 6) and the Line 14 study (Phase 7) are added to this
-graph in their own phases (decision D56).
+The Line 14 study (Phase 7) joins this graph in its own phase (decision D56).
 """
 
+import json
 import os
 import subprocess
 import sys
@@ -34,6 +35,7 @@ from commute.travel_times import OUTPUT_DIR, WALKING_SPEED_KMH
 from ingestion.config import DATA_DIR, REPO_ROOT, WAREHOUSE_PATH
 from ingestion.download_gtfs import REFERENCE_DAY
 from ingestion.load_raw import CSV_TABLES, GEO_TABLES
+from ml import train
 from orchestration.export import EXPORT_TABLES, export_marts
 
 TRANSFORM_DIR = REPO_ROOT / "transform"
@@ -192,16 +194,42 @@ def commute_travel_times(context: dg.AssetExecutionContext) -> dg.MaterializeRes
 
 
 @dg.asset(
+    key=["ml", "price_model"],
+    deps=[
+        get_asset_key_for_model([dbt_models], model)
+        for model in ("fct_sales", "dim_commune", "int_commune__population_centre")
+    ],
+    group_name="ml",
+    kinds={"lightgbm"},
+)
+def price_model() -> dg.MaterializeResult:
+    """Train on 2021-2024, test on 2025, refit on every year for the app (ml/train.py)."""
+    meta = train.main(WAREHOUSE_PATH)
+    overall = json.loads((train.RESULTS_DIR / "metrics.json").read_text("utf-8"))["errors"][0]
+    return dg.MaterializeResult(
+        metadata={
+            "app_model_sales": meta["sales_used"]["app_model"],
+            "test_median_pct_error": round(overall["model_median_pct_error"], 2),
+            "baseline_median_pct_error": round(overall["baseline_median_pct_error"], 2),
+            "test_range_coverage_pct": round(overall["range_coverage_pct"], 1),
+        }
+    )
+
+
+@dg.asset(
     key=["export", "parquet"],
     deps=[
         *(get_asset_key_for_model([dbt_models], table) for table in EXPORT_TABLES),
         ["commute", "travel_times"],
+        ["ml", "price_model"],
     ],
     group_name="export",
     kinds={"parquet"},
 )
 def export_parquet() -> dg.MaterializeResult:
-    """Aggregated marts and the commute matrix in data/export/ (D58), released by refresh.yml."""
+    """Aggregated marts, the commute matrix and the price model in data/export/ (D58, D74)."""
     matrix = OUTPUT_DIR / f"travel_times_{REFERENCE_DAY.isoformat()}.parquet"
-    counts = export_marts(WAREHOUSE_PATH, EXPORT_DIR, extra_files=(matrix,))
+    counts = export_marts(
+        WAREHOUSE_PATH, EXPORT_DIR, extra_files=(matrix, *train.published_files())
+    )
     return dg.MaterializeResult(metadata={f"rows_{t}": n for t, n in counts.items()})

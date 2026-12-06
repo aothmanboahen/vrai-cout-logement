@@ -14,19 +14,29 @@ from orchestration.assets import (
     dbt_project,
     download_assets,
     export_parquet,
+    price_model,
     raw_tables,
 )
 
 full_pipeline = dg.define_asset_job(
     "full_pipeline",
     selection=dg.AssetSelection.all(),
-    description="Downloads, raw tables, dbt, commute matrix (skipped if current), export.",
+    description=(
+        "Downloads, raw tables, dbt, commute matrix (skipped if current), price model, export."
+    ),
     # one step at a time: DuckDB allows a single writer per database file
     executor_def=dg.in_process_executor,
 )
 
 defs = dg.Definitions(
-    assets=[*download_assets, raw_tables, dbt_models, commute_travel_times, export_parquet],
+    assets=[
+        *download_assets,
+        raw_tables,
+        dbt_models,
+        commute_travel_times,
+        price_model,
+        export_parquet,
+    ],
     jobs=[full_pipeline],
     resources={"dbt": DbtCliResource(project_dir=dbt_project)},
 )
