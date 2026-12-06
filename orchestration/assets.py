@@ -7,9 +7,9 @@ Groups, in pipeline order:
   (dagster-dbt), linked to raw.* through the dbt sources;
 - commute   : the r5py travel-time matrix, the dbt source of mart_commute;
 - ml        : the price-per-m² model (ml/train.py), retrained on every refresh;
-- export    : the aggregated Parquet files and the model, published by refresh.yml.
-
-The Line 14 study (Phase 7) joins this graph in its own phase (decision D56).
+- study     : the Line 14 difference-in-differences study (study/line14.py);
+- export    : the aggregated Parquet files, the model and the study results,
+              published by refresh.yml.
 """
 
 import json
@@ -37,6 +37,7 @@ from ingestion.download_gtfs import REFERENCE_DAY
 from ingestion.load_raw import CSV_TABLES, GEO_TABLES
 from ml import train
 from orchestration.export import EXPORT_TABLES, export_marts
+from study import line14
 
 TRANSFORM_DIR = REPO_ROOT / "transform"
 EXPORT_DIR = DATA_DIR / "export"
@@ -217,19 +218,41 @@ def price_model() -> dg.MaterializeResult:
 
 
 @dg.asset(
+    key=["study", "line14"],
+    deps=[get_asset_key_for_model([dbt_models], "fct_sales"), ["download", "gtfs"]],
+    group_name="study",
+    kinds={"statsmodels"},
+)
+def line14_study() -> dg.MaterializeResult:
+    """Line 14 opening effect: difference-in-differences, event study, placebos."""
+    result = line14.main(WAREHOUSE_PATH)
+    main, placebos = result["main"], result["placebos"]
+    return dg.MaterializeResult(
+        metadata={
+            "effect_pct": round(main["effect_pct"], 2),
+            "ci95_pct": str([round(b, 2) if b is not None else None for b in main["ci95_pct"]]),
+            "p_value": round(main["p_value"], 3),
+            "placebo_fake_opening_p": round(placebos["fake_opening_2022"]["p_value"], 3),
+            "placebo_fake_ring_p": round(placebos["fake_ring_3_4km"]["p_value"], 3),
+            "sales": main["sales"],
+        }
+    )
+
+
+@dg.asset(
     key=["export", "parquet"],
     deps=[
         *(get_asset_key_for_model([dbt_models], table) for table in EXPORT_TABLES),
         ["commute", "travel_times"],
         ["ml", "price_model"],
+        ["study", "line14"],
     ],
     group_name="export",
     kinds={"parquet"},
 )
 def export_parquet() -> dg.MaterializeResult:
-    """Aggregated marts, the commute matrix and the price model in data/export/ (D58, D74)."""
+    """Aggregated marts, commute matrix, price model and study results (D58, D74, D85)."""
     matrix = OUTPUT_DIR / f"travel_times_{REFERENCE_DAY.isoformat()}.parquet"
-    counts = export_marts(
-        WAREHOUSE_PATH, EXPORT_DIR, extra_files=(matrix, *train.published_files())
-    )
+    extra = (matrix, *train.published_files(), *line14.published_files())
+    counts = export_marts(WAREHOUSE_PATH, EXPORT_DIR, extra_files=extra)
     return dg.MaterializeResult(metadata={f"rows_{t}": n for t, n in counts.items()})

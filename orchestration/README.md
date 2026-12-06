@@ -16,9 +16,11 @@ make orchestrate   # = uv run dagster dev -m orchestration.definitions, UI on ht
 | `raw` | `raw/<table>` (27) | `ingestion/load_raw.py`, which rebuilds the whole DuckDB file at once (one multi-asset) |
 | `reference`, `staging`, `intermediate`, `marts` | every dbt seed and model | `dbt build` through dagster-dbt; dbt sources link each model to its `raw/*` asset |
 | `commute` | `commute/travel_times` | `commute/travel_times.py` (r5py), **only if** the matrix for the GTFS reference day and walking speed is missing |
-| `export` | `export/parquet` | `orchestration/export.py`: the aggregated marts and the commute matrix to `data/export/` |
+| `ml` | `ml/price_model` | `ml/train.py`: the price model, retrained on every run (D74) |
+| `study` | `study/line14` | `study/line14.py`: the Line 14 difference-in-differences study (D85) |
+| `export` | `export/parquet` | `orchestration/export.py`: the aggregated marts, the commute matrix, the model and the study results to `data/export/` |
 
-The price model (`ml/price_model`, Phase 6) trains after dbt and before the export, which publishes it (D74). The Line 14 study (Phase 7) joins the graph in its own phase (D56).
+The price model (Phase 6) and the Line 14 study (Phase 7) run after dbt and before the export, which publishes their results (D74, D85).
 
 ## Choices worth knowing
 
@@ -27,7 +29,7 @@ The price model (`ml/price_model`, Phase 6) trains after dbt and before the expo
 - **One step at a time** (`in_process_executor`): DuckDB allows a single writer per file.
 - **dbt runs in several steps** (dbt → commute → dbt). Each step only runs the tests whose parents are all inside it (`--indirect-selection cautious`); `refresh.yml` runs a final `dbt test` on the finished warehouse.
 - **No schedule in Dagster.** DVF is published about twice a year; the monthly check is in [`.github/workflows/refresh.yml`](../.github/workflows/refresh.yml).
-- **What is published** (D58): `dim_commune`, `mart_commune_prices`, `mart_commute`, `mart_true_cost`, `mart_energy_benchmark` and `travel_times_<day>.parquet`, all per area. `fct_sales` (one row per sale) is never exported: the DVF licence forbids republishing individual sales.
+- **What is published** (D58): `dim_commune`, `mart_commune_prices`, `mart_commute`, `mart_true_cost`, `mart_energy_benchmark`, `mart_market_trends` and `travel_times_<day>.parquet`, all per area, plus the price model files and `line14_study.json` (estimates and counts of at least 10 sales). `fct_sales` (one row per sale) is never exported: the DVF licence forbids republishing individual sales.
 
 ## GitHub Actions
 

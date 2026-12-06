@@ -135,8 +135,9 @@ jobs:
       - name: dbt test on the whole warehouse
         run: uv run dbt test --project-dir transform --profiles-dir transform
 
-      # The price model (ml/price_model) is an asset of the job above: it is
-      # retrained there and exported with the tables (D56, D74).
+      # The price model (ml/price_model) and the Line 14 study (study/line14)
+      # are assets of the job above: rerun there and exported with the tables
+      # (D56, D74, D85).
 
       - name: Disk used
         if: always()
