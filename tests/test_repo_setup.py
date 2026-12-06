@@ -27,11 +27,6 @@ REQUIRED_TARGETS = {
     "all",
 }
 
-# Pipeline steps not built yet, with the phase that will implement them.
-PENDING_TARGETS = {
-    "study": 7,
-}
-
 requires_make = pytest.mark.skipif(shutil.which("make") is None, reason="GNU make not installed")
 
 
@@ -76,14 +71,6 @@ def test_make_without_arguments_shows_help() -> None:
 
 
 @requires_make
-@pytest.mark.parametrize(("target", "phase"), sorted(PENDING_TARGETS.items()))
-def test_unbuilt_targets_fail_loudly(target: str, phase: int) -> None:
-    """A step that does nothing must not exit 0, or `make all` would lie."""
-    result = _run_make(target)
-    assert result.returncode != 0
-    assert f"Phase {phase}" in result.stdout
-
-
 @pytest.mark.parametrize(
     "path",
     [

@@ -23,7 +23,7 @@ help:
 	@echo make commute - Compute public-transport travel times to the 5 job hubs [Phase 3]
 	@echo make orchestrate - Open the Dagster UI: asset graph, runs, partial reruns [Phase 4]
 	@echo make train - Train and evaluate the price-per-m2 model [Phase 6]
-	@echo make study - Run the Line 14 difference-in-differences study [Phase 7]
+	@echo make study - Run the Line 14 difference-in-differences study
 	@echo make app - Launch the Streamlit app locally [Phase 5]
 	@echo make test - Lint with ruff and run the Python tests with pytest
 	@echo make all - Run the full pipeline: ingest, transform, commute, train, study
@@ -56,7 +56,7 @@ train:
 	$(UV) run python -m ml.train
 
 study:
-	@echo make study: not implemented yet, see Phase 7 && exit 1
+	$(UV) run python -m study.line14
 
 app:
 	$(UV) run streamlit run app/main.py --server.address localhost --server.headless true
