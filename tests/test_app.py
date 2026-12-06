@@ -294,3 +294,19 @@ def test_percent_format_follows_the_language() -> None:
     st.session_state["lang"] = "en"
     assert pct(2.345) == "+2.3%"
     del st.session_state["lang"]
+
+
+def test_effect_chart_leaves_room_for_labels() -> None:
+    """Page 3: labels outside the bars must fit on a phone (Phase 9 check)."""
+    from app.views.estimate import _effect_chart, effect_range
+
+    low, high = effect_range([59.0, 21.0, -3.0, -1.0, 2.0])
+    assert low < -3.0 - 10 and high > 59.0 + 10  # room beyond the extreme bars
+    low, high = effect_range([5.0, 1.0])
+    assert -1.0 < low < 0 and high > 5.0  # no negative bar: 0 stays near the edge
+    assert effect_range([0.0]) == [-0.05, 0.2]
+
+    fig = _effect_chart(5_100, {"grp_location": 59.0, "grp_type": -3.0})
+    assert fig.data[0].cliponaxis is False
+    assert list(fig.layout.xaxis.range) == effect_range([-3.0, 59.0])
+    assert "−3" in " ".join(fig.data[0].text)  # a real minus sign, as in the other pages

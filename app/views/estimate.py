@@ -14,7 +14,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from app.data import load_price_model
-from app.i18n import eur, lang, t
+from app.i18n import eur, lang, pct, t
 from app.style import SLOTS, base_layout
 from ml.features import (
     ENERGY_CLASSES,
@@ -89,8 +89,19 @@ def explain(model: lgb.Booster, row: pd.DataFrame) -> tuple[float, dict[str, flo
     return float(np.exp(contrib[-1])), effects
 
 
+def effect_range(values: list[float], pad_share: float = 0.2) -> list[float]:
+    """The x-axis range: 0 and every bar, plus room for the labels outside the bars.
+
+    On a phone the plot is ~250 px wide: without the padding the longest bar's
+    label and the labels left of negative bars are cut off.
+    """
+    low, high = min(0.0, *values), max(0.0, *values)
+    pad = pad_share * ((high - low) or 1.0)
+    return [low - pad if low < 0 else low - pad / 4, high + pad]
+
+
 def _effect_chart(start: float, effects: dict[str, float]) -> go.Figure:
-    pct = " %" if lang() == "fr" else "%"  # French puts a space before %
+    suffix = " %" if lang() == "fr" else "%"  # French puts a space before %
     order = sorted(effects, key=lambda g: abs(effects[g]))
     values = [effects[g] for g in order]
     fig = go.Figure(
@@ -102,12 +113,18 @@ def _effect_chart(start: float, effects: dict[str, float]) -> go.Figure:
                 "color": [RAISES if v >= 0 else LOWERS for v in values],
                 "line": {"color": "#ffffff", "width": 2},
             },
-            text=[f"{v:+.0f}{pct}" for v in values],
+            text=[pct(v, decimals=0) for v in values],
             textposition="outside",
-            hovertemplate="%{y} : %{x:+.1f}" + pct + "<extra></extra>",
+            cliponaxis=False,
+            hovertemplate="%{y} : %{x:+.1f}" + suffix + "<extra></extra>",
         )
     )
-    fig.update_xaxes(title=t("axis_effect", start=eur(start)), ticksuffix=pct, zeroline=True)
+    fig.update_xaxes(
+        title=t("axis_effect", start=eur(start)),
+        ticksuffix=suffix,
+        zeroline=True,
+        range=effect_range(values),
+    )
     fig.update_yaxes(tickformat="")
     return base_layout(fig, height=380)
 
