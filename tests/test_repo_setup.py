@@ -29,7 +29,6 @@ REQUIRED_TARGETS = {
 
 # Pipeline steps not built yet, with the phase that will implement them.
 PENDING_TARGETS = {
-    "train": 6,
     "study": 7,
 }
 

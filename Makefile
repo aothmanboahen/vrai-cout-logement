@@ -53,7 +53,7 @@ orchestrate:
 	$(UV) run dagster dev -m orchestration.definitions
 
 train:
-	@echo make train: not implemented yet, see Phase 6 && exit 1
+	$(UV) run python -m ml.train
 
 study:
 	@echo make study: not implemented yet, see Phase 7 && exit 1
