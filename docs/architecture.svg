@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="660" viewBox="0 0 1200 660" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Architecture of Le vrai coût d'un logement</title>
+  <desc>Open data sources are downloaded into DuckDB, transformed with dbt, enriched by the commute engine, the price model and the Line 14 study, exported as aggregated Parquet to a GitHub Release, and read by the Streamlit app. Dagster orchestrates the steps; GitHub Actions runs CI, the monthly refresh and the dbt docs.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+    <style>
+      .box { fill: #ffffff; stroke: #9ca3af; stroke-width: 1.2; }
+      .key { fill: #eef4fb; stroke: #2a6ebb; stroke-width: 1.4; }
+      .out { fill: #fdf3e7; stroke: #c26a1b; stroke-width: 1.4; }
+      .h { font-size: 15px; font-weight: 600; fill: #111827; }
+      .t { font-size: 12.5px; fill: #374151; }
+      .s { font-size: 11.5px; fill: #6b7280; }
+      .col { font-size: 12px; font-weight: 600; fill: #6b7280; letter-spacing: 0.06em; }
+      .line { stroke: #6b7280; stroke-width: 1.4; fill: none; marker-end: url(#arrow); }
+    </style>
+  </defs>
+
+  <rect width="1200" height="660" fill="#f9fafb"/>
+
+  <!-- column labels -->
+  <text class="col" x="30" y="34">1 · OPEN DATA</text>
+  <text class="col" x="290" y="34">2 · WAREHOUSE</text>
+  <text class="col" x="560" y="34">3 · ANALYSIS</text>
+  <text class="col" x="840" y="34">4 · PUBLISH</text>
+  <text class="col" x="1030" y="34">5 · APP</text>
+
+  <!-- sources -->
+  <rect class="box" x="30" y="50" width="220" height="410" rx="8"/>
+  <text class="h" x="46" y="76">Sources</text>
+  <text class="t" x="46" y="102">DVF property sales</text>
+  <text class="s" x="46" y="118">Etalab / DGFiP, Jul 2021 – Jun 2026</text>
+  <text class="t" x="46" y="146">Energy labels (DPE)</text>
+  <text class="s" x="46" y="162">ADEME API</text>
+  <text class="t" x="46" y="190">Building database (BDNB)</text>
+  <text class="s" x="46" y="206">CSTB</text>
+  <text class="t" x="46" y="234">Flood and clay hazards</text>
+  <text class="s" x="46" y="250">Géorisques</text>
+  <text class="t" x="46" y="278">Income, census, communes</text>
+  <text class="s" x="46" y="294">Insee (Filosofi, RP, COG, 200 m grid)</text>
+  <text class="t" x="46" y="322">Transit timetables (GTFS)</text>
+  <text class="s" x="46" y="338">Île-de-France Mobilités</text>
+  <text class="t" x="46" y="366">Streets and boundaries</text>
+  <text class="s" x="46" y="382">OpenStreetMap, IGN Admin Express</text>
+  <text class="s" x="46" y="420">ingestion/ · idempotent Python</text>
+  <text class="s" x="46" y="436">downloads, resumable</text>
+
+  <!-- duckdb + dbt -->
+  <rect class="key" x="290" y="50" width="230" height="140" rx="8"/>
+  <text class="h" x="306" y="76">DuckDB · raw.*</text>
+  <text class="t" x="306" y="102">every column as text,</text>
+  <text class="t" x="306" y="120">plus load time and source file</text>
+  <text class="s" x="306" y="150">2.4 M DVF rows</text>
+  <text class="s" x="306" y="168">one file: data/dvf.duckdb</text>
+
+  <rect class="key" x="290" y="230" width="230" height="230" rx="8"/>
+  <text class="h" x="306" y="256">dbt (transform/)</text>
+  <text class="t" x="306" y="282">staging → intermediate → marts</text>
+  <text class="t" x="306" y="306">one row per sale:</text>
+  <text class="t" x="306" y="324">626,791 clean sales</text>
+  <text class="t" x="306" y="348">DPE match + estimate +</text>
+  <text class="t" x="306" y="366">census reweighting</text>
+  <text class="t" x="306" y="390">mart_true_cost: every</text>
+  <text class="t" x="306" y="408">assumption is a dbt var</text>
+  <text class="s" x="306" y="440">38 models · 122 tests</text>
+
+  <!-- analysis -->
+  <rect class="box" x="560" y="50" width="240" height="110" rx="8"/>
+  <text class="h" x="576" y="76">Commute (r5py)</text>
+  <text class="t" x="576" y="102">transit + walking, 5 job hubs</text>
+  <text class="t" x="576" y="120">median of 90 departures</text>
+  <text class="s" x="576" y="144">8/10 within ±5 min of the planner</text>
+
+  <rect class="box" x="560" y="190" width="240" height="110" rx="8"/>
+  <text class="h" x="576" y="216">Price model (LightGBM)</text>
+  <text class="t" x="576" y="242">estimate + calibrated 80% range</text>
+  <text class="t" x="576" y="260">SHAP explanation</text>
+  <text class="s" x="576" y="284">2025 test: 12.3% vs baseline 15.1%</text>
+
+  <rect class="box" x="560" y="330" width="240" height="130" rx="8"/>
+  <text class="h" x="576" y="356">Line 14 study (statsmodels)</text>
+  <text class="t" x="576" y="382">difference-in-differences,</text>
+  <text class="t" x="576" y="400">wild cluster bootstrap,</text>
+  <text class="t" x="576" y="418">2 placebos</text>
+  <text class="s" x="576" y="442">honest null result</text>
+
+  <!-- publish -->
+  <rect class="out" x="840" y="160" width="160" height="200" rx="8"/>
+  <text class="h" x="856" y="186">GitHub Release</text>
+  <text class="t" x="856" y="212">aggregated Parquet</text>
+  <text class="t" x="856" y="230">price model files</text>
+  <text class="t" x="856" y="248">study results</text>
+  <text class="s" x="856" y="280">no individual sale,</text>
+  <text class="s" x="856" y="296">no cell under 10 sales</text>
+  <text class="s" x="856" y="328">smoke test before</text>
+  <text class="s" x="856" y="344">every publish</text>
+
+  <!-- app -->
+  <rect class="out" x="1030" y="160" width="145" height="200" rx="8"/>
+  <text class="h" x="1046" y="186">Streamlit</text>
+  <text class="t" x="1046" y="212">4 pages, FR/EN</text>
+  <text class="t" x="1046" y="236">1 Where to buy</text>
+  <text class="t" x="1046" y="254">2 The market</text>
+  <text class="t" x="1046" y="272">3 Estimate a home</text>
+  <text class="t" x="1046" y="290">4 The metro effect</text>
+  <text class="s" x="1046" y="322">Community Cloud</text>
+  <text class="s" x="1046" y="338">or Docker</text>
+
+  <!-- arrows -->
+  <path class="line" d="M250,120 L288,120"/>
+  <path class="line" d="M405,190 L405,228"/>
+  <path class="line" d="M520,105 L558,105"/>
+  <path class="line" d="M520,330 C540,330 540,245 558,245"/>
+  <path class="line" d="M520,395 L558,395"/>
+  <path class="line" d="M600,160 C600,175 540,200 522,215"/>
+  <path class="line" d="M800,105 C820,105 820,200 838,200"/>
+  <path class="line" d="M800,245 L838,245"/>
+  <path class="line" d="M800,395 C820,395 820,300 838,300"/>
+  <path class="line" d="M440,460 L440,480 L920,480 L920,362"/>
+  <text class="s" x="600" y="474">marts exported as Parquet</text>
+  <path class="line" d="M1000,260 L1028,260"/>
+
+  <!-- orchestration band -->
+  <rect class="box" x="30" y="500" width="1145" height="138" rx="8"/>
+  <text class="h" x="46" y="528">Orchestration and automation</text>
+  <text class="t" x="46" y="556">Dagster: one asset graph from the downloads to the export (commute reruns only when the timetable date changes).</text>
+  <text class="t" x="46" y="576">GitHub Actions: ci.yml on every push (lint, tests, dbt build on a sample, app image + smoke test) · docs.yml (dbt docs on GitHub Pages)</text>
+  <text class="t" x="46" y="596">refresh.yml once a month: if DVF has a new delivery, rebuild, retrain, rerun the study and publish a new Release.</text>
+  <text class="s" x="46" y="622">Python 3.12 · uv · ruff · pytest · pre-commit. Raw data, the warehouse and models are never committed.</text>
+</svg>
