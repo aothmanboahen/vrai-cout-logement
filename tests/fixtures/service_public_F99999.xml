@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Publication xmlns:dc="http://purl.org/dc/elements/1.1/" ID="F99999"
+  spUrl="https://www.service-public.gouv.fr/particuliers/vosdroits/F99999">
+  <dc:title>Frais de notaire : de quoi s'agit-il ?</dc:title>
+  <dc:date>modified 2026-08-05</dc:date>
+  <FilDAriane><Niveau>Accueil particuliers</Niveau></FilDAriane>
+  <Introduction><Texte><Paragraphe>Si vous achetez un logement, vous payez le notaire.</Paragraphe></Texte></Introduction>
+  <ListeSituations>
+    <Situation><Titre>Métropole</Titre><Texte>
+      <Chapitre><Titre><Paragraphe>Émolument</Paragraphe></Titre>
+        <Paragraphe>Le tarif est <MiseEnEvidence>réglementé</MiseEnEvidence>.</Paragraphe>
+        <Tableau><TitreRiche><Paragraphe>Barème</Paragraphe></TitreRiche>
+          <Rangée type="header"><Cellule><Paragraphe>Tranche</Paragraphe></Cellule><Cellule><Paragraphe>Taux</Paragraphe></Cellule></Rangée>
+          <Rangée type="normal"><Cellule><Paragraphe>De <Valeur>0 €</Valeur> à <Valeur>6 500 €</Valeur></Paragraphe></Cellule><Cellule><Paragraphe><Valeur>3,870 %</Valeur></Paragraphe></Cellule></Rangée>
+        </Tableau>
+        <ASavoir><Titre>Remise</Titre><Paragraphe>Une remise est possible.</Paragraphe></ASavoir>
+        <Liste><Item><Paragraphe>débours</Paragraphe></Item></Liste>
+      </Chapitre>
+      <OuSAdresser><Titre>Notaire</Titre><Paragraphe>Annuaire</Paragraphe></OuSAdresser>
+    </Texte></Situation>
+    <Situation><Titre>Drom</Titre><Texte><Paragraphe>Règles d'outre-mer.</Paragraphe></Texte></Situation>
+  </ListeSituations>
+</Publication>
