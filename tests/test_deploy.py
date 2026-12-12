@@ -213,3 +213,12 @@ def test_packages_txt_holds_package_names_only() -> None:
     assert lines
     for line in lines:
         assert line and " " not in line and not line.startswith("#"), repr(line)
+
+
+def test_rules_folder_check(tmp_path: Path) -> None:
+    rules_passages(571, 28).to_parquet(tmp_path / RULES_FILE)
+    assert smoke.main(["--rules", str(tmp_path)]) == 1  # metadata file missing
+    (tmp_path / RULES_META_FILE).write_text("{}", encoding="utf-8")
+    assert smoke.main(["--rules", str(tmp_path)]) == 0
+    rules_passages(100, 28).to_parquet(tmp_path / RULES_FILE)
+    assert smoke.check_rules_folder(tmp_path) == [f"{RULES_FILE}: 100 rows, expected at least 300"]

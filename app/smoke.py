@@ -99,6 +99,14 @@ def check_rules(frame: pd.DataFrame) -> list[str]:
     return problems
 
 
+def check_rules_folder(folder: Path) -> list[str]:
+    """Problems with a freshly built rules corpus (refresh.yml's monthly rules job)."""
+    if not (folder / RULES_META_FILE).exists():
+        return [f"{RULES_META_FILE}: missing"]
+    frame = pd.read_parquet(folder / RULES_FILE)
+    return check_parquet(RULES_FILE, frame) + check_rules(frame)
+
+
 def check_manifest(manifest: dict, counts: dict[str, int]) -> list[str]:
     """Problems with manifest.json: row counts that differ from the files."""
     problems = []
@@ -152,8 +160,17 @@ def main(argv: list[str] | None = None) -> int:
     """Check the newest export Release, or a local export folder with --dir."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--dir", type=Path, help="local export folder (default: GitHub)")
+    parser.add_argument("--rules", type=Path, help="only check a rules corpus folder")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
+
+    if args.rules:
+        problems = check_rules_folder(args.rules)
+        for problem in problems:
+            log.error("FAIL %s", problem)
+        if not problems:
+            log.info("OK: the rules passages have their columns, guides and embeddings.")
+        return 1 if problems else 0
 
     if args.dir:
         source = str(args.dir)

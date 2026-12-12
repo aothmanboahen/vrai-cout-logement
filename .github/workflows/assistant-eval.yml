@@ -1,0 +1,52 @@
+# The 30-question evaluation of Mon conseiller logement (Phase 8, D99).
+#
+# It calls the real model and embeddings APIs, so it costs money and needs the
+# ANTHROPIC_API_KEY and VOYAGE_API_KEY repository secrets. It runs when the
+# assistant's code or prompts change, on demand, and once a month after the
+# data refresh; pushes that touch only docs or data code don't trigger it.
+# Offline tests of the assistant (scripted model) run in ci.yml on every push.
+name: assistant-eval
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "assistant/**"
+      - "app/views/assistant.py"
+      - ".github/workflows/assistant-eval.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "41 6 4 * *" # 06:41 UTC on the 4th, the day after refresh.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: assistant-eval
+  cancel-in-progress: true
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }}
+      GITHUB_TOKEN: ${{ github.token }} # the app's Release reader (rate limit)
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2 # no floating major tag upstream
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: Evaluate on the published data (pass mark 27/30)
+        run: uv run python -m assistant.eval
+      - name: Report
+        if: always()
+        run: cat assistant/eval/results/latest.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: assistant-eval
+          path: assistant/eval/results
+          retention-days: 90

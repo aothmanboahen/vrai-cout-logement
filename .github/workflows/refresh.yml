@@ -77,6 +77,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       VCL_DVF_FILES: ${{ github.workspace }}/dvf_files.json
       DAGSTER_HOME: ${{ github.workspace }}/dagster_home
+      VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }} # the assistant's rules corpus (D96)
     steps:
       - uses: actions/checkout@v7
 
@@ -135,9 +136,9 @@ jobs:
       - name: dbt test on the whole warehouse
         run: uv run dbt test --project-dir transform --profiles-dir transform
 
-      # The price model (ml/price_model) and the Line 14 study (study/line14)
-      # are assets of the job above: rerun there and exported with the tables
-      # (D56, D74, D85).
+      # The price model (ml/price_model), the Line 14 study (study/line14) and
+      # the assistant's rules corpus (assistant/rules_corpus) are assets of the
+      # job above: rerun there and exported with the tables (D56, D74, D85, D95).
 
       - name: Disk used
         if: always()
@@ -166,3 +167,40 @@ jobs:
               --title "Data: aggregates for the DVF delivery of $DELIVERY" \
               --notes "Aggregated tables per area (Parquet) built from the Geo-DVF delivery of $DELIVERY and the other open datasets listed in docs/sources.md. Individual sales are not included (DVF licence). See manifest.json for row counts and attributions."
           fi
+
+  # The assistant's official passages follow service-public.gouv.fr, not DVF:
+  # every month without a full rebuild, rebuild them alone and swap them into
+  # the newest export Release (Phase 8 brief: monthly refresh, D95).
+  rules:
+    needs: check
+    if: needs.check.outputs.rebuild != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # replace two assets of the Release
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2 # no floating major tag upstream
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: Download this month's guides and build the passages
+        run: |
+          uv run python -m ingestion.download_service_public
+          uv run python -m assistant.rag.build
+      - name: Check the passages as the smoke test does
+        run: uv run python -m app.smoke --rules data/assistant
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rules-corpus
+          path: data/assistant
+          retention-days: 30
+      - name: Replace the passages in the newest export Release
+        if: ${{ !inputs.dry_run }}
+        run: |
+          last=$(gh release list --limit 100 --json tagName             --jq '[.[].tagName | select(startswith("export-dvf-"))] | sort | last // empty')
+          gh release upload "$last" data/assistant/rules_passages.parquet             data/assistant/rules_corpus.json --clobber
+          echo "Passages replaced in $last" | tee -a "$GITHUB_STEP_SUMMARY"
