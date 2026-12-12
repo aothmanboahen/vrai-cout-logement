@@ -60,8 +60,8 @@ def _commute() -> pd.DataFrame:
     )
 
 
-@pytest.fixture(scope="module")
-def data() -> AssistantData:
+def toy_data() -> AssistantData:
+    """Toy tables, the tiny price model and 3 passages with 3-dimension embeddings."""
     models, inputs = _tiny_price_model()
     passages = pd.DataFrame(
         {
@@ -100,6 +100,11 @@ def data() -> AssistantData:
         embed_query=lambda q: vectors[q],
         release={"tag": "export-dvf-2026-10-20", "exported": "2026-12-06"},
     )
+
+
+@pytest.fixture(scope="module")
+def data() -> AssistantData:
+    return toy_data()
 
 
 def _numbers(value) -> list[float]:

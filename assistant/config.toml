@@ -1,0 +1,40 @@
+# Mon conseiller logement (Phase 8): which model, which embeddings, which limits.
+# Change the provider or model here; no code change (llm_client.py, D97).
+# API keys never go here: Streamlit secrets or environment variables
+# (ANTHROPIC_API_KEY, VOYAGE_API_KEY).
+
+[llm]
+provider = "anthropic"
+model = "claude-opus-5-5"
+effort = "medium"              # Opus 5.5's default, set explicitly
+max_tokens = 16000
+max_tool_rounds = 6            # tool calls per question before giving up
+server_side_fallback = true    # refusals retried on another model (not for Haiku models)
+
+# USD per million tokens, Claude API list prices checked 2026-12-12, used only
+# to report the cost of the evaluation. Cache writes cost 1.25x input.
+[llm.prices.claude-opus-5-5]
+input = 4.00
+output = 20.00
+cache_read = 0.20
+
+[llm.prices.claude-sonnet-5-5]
+input = 2.00
+output = 10.00
+cache_read = 0.10
+
+[llm.prices.claude-haiku-5-5]
+input = 0.10
+output = 0.50
+# no cache-read price found in the sources: cache reads are counted at the input price
+
+[embeddings]
+provider = "voyage"
+model = "voyage-4"
+dimension = 1024
+url = "https://api.voyageai.com/v1/embeddings"
+price_per_million_tokens = 0.06   # first 200 M tokens free (D96)
+
+[limits]
+questions_per_day = 200        # whole app, UTC day
+questions_per_session = 20
