@@ -4,11 +4,13 @@ Read at the start of every working session (working rule 2).
 
 ## Current phase
 
-**Phase 8 — v1.1 AI assistant "Mon conseiller logement"** · started 2026-12-12 · status: **in progress** (the last phase, D89, D92)
+**Phase 8 — v1.1 AI assistant "Mon conseiller logement"** · started 2026-12-12 · status: **built and tested offline, not activated** (user decision 2026-12-12, D104; the last phase, D89, D92)
 
 Phase 0 to Phase 10 done, except Phase 8 (Phase 10 delivered 2026-12-12; the user sent the Phase 8 brief right after).
 
 ### Phase 8 progress
+
+**User decision (2026-12-12, D104): no API spending.** The project is a portfolio showcase; everything is pushed as built, the assistant stays off until the user adds keys. Done-when status: ">= 27/30 pass" **not measured**; "every number traces to a tool call" **enforced in code and tested offline** (scripted model), not measured on real answers; "v1.1 live" **no** (page 5 is deployed and says the assistant is not available).
 
 - Decisions taken with the user before any code (D95-D99): RAG on service-public.gouv.fr only; Voyage AI embeddings; Claude Opus 5.5 by default; evaluation in CI on assistant changes.
 - **Built and tested offline (2026-12-12), 534 tests green:**
@@ -253,6 +255,7 @@ Staging (DVF, Filosofi, COG, housing, DPE, BDNB, Géorisques); `int_sales__resid
 | D101 | 2026-12-12 | `make rules` (download + build) is **not part of `make all`**; the Dagster export depends on the corpus | The corpus needs a Voyage key; a fresh clone must still run `make all` without one (Phase 9 criterion). refresh.yml has the key as a secret. |
 | D102 | 2026-12-12 | The daily cap is an **in-memory counter per app process** (UTC day), plus a per-session cap | Streamlit Community Cloud gives no shared storage; the counter restarts with the app, which is acceptable for a spending guard. Values in `assistant/config.toml`. |
 | D103 | 2026-12-12 | The evaluation **re-checks the numbers of every accepted answer independently** and reports the count (must be 0) | "Every number traces to a tool call" is a done-when criterion: measured, not assumed from the design. |
+| D104 | 2026-12-12 | **The assistant is pushed but not activated: no API keys, no paid calls** (user). Everything that needs a key is optional: the smoke test accepts a Release without the passages, the Dagster corpus step skips without VOYAGE_API_KEY, the evaluation and the monthly corpus job skip without their secrets | A portfolio project: the user does not want to pay for API calls now. CI must stay green and the next full refresh must not fail on a missing key. To activate: keys in `.streamlit/secrets.toml`, Streamlit secrets and GitHub secrets, then `make rules`, publish, `make eval`. |
 | D21 | 2026-12-01 | Live URL checks are pytest tests marked `network`, excluded from `make test` | `make test` must stay offline and deterministic (CI); `uv run pytest -m network` re-checks sources on demand. |
 
 ## Open questions

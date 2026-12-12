@@ -38,7 +38,7 @@ Les données : tous les logements vendus dans les 8 départements de juillet 202
 | Rénovation | Provision pour les logements mal classés (F/G), affichée sous forme de fourchette |
 | Risques climatiques | Simples alertes (zone inondable, retrait-gonflement des argiles), sans montant en euros |
 
-Chaque chiffre est une **estimation**, avec ses hypothèses visibles. Quatre pages : où acheter, le marché, estimer un bien (modèle de prix), l'effet métro (ligne 14).
+Chaque chiffre est une **estimation**, avec ses hypothèses visibles. Quatre pages : où acheter, le marché, estimer un bien (modèle de prix), l'effet métro (ligne 14) ; une cinquième, l'assistant IA, est construite mais pas activée.
 
 **Périmètre :** Île-de-France uniquement (départements 75, 77, 78, 91, 92, 93, 94, 95), propriétaires occupants, appartements et maisons anciens.
 
@@ -100,6 +100,16 @@ Doubles différences sur les ventes DVF : logements à moins de 800 m de l'une d
 
 L'étude ne trouve donc pas d'effet de l'ouverture qu'elle puisse démontrer. Elle ne mesure que l'ouverture : les gares étaient annoncées des années avant 2021. Méthode, variantes et limites : [study/README.md](study/README.md) (en anglais).
 
+### Assistant IA (page 5, v1.1 : construit, pas activé)
+
+*Mon conseiller logement* répond aux questions dans un chat, avec la situation de l'utilisateur demandée une fois par session. Le modèle peut appeler exactement 4 outils en lecture seule sur les tables publiées : trouver des options, comparer des communes, estimer un prix, expliquer les règles. Il doit répondre selon un schéma fixe : une fiche comparative (3 options avec détail des coûts, trajet, énergie, risques, fourchette de prix, points à vérifier avant d'acheter, sources) ou une réponse sur les règles.
+
+- **Les réponses sur les règles viennent uniquement de pages officielles :** 28 fiches de service-public.gouv.fr (Licence Ouverte) en 571 passages, chacun cité avec ses dates de mise à jour et de consultation ; recherche vectorielle DuckDB sur des embeddings Voyage AI, mise à jour chaque mois. Le contenu de l'ANIL ne peut pas être reproduit sans autorisation écrite : l'ANIL n'apparaît qu'en lien.
+- **Des garde-fous dans le code, pas seulement dans le prompt :** chaque nombre d'une réponse doit figurer dans un résultat d'outil de la même question (formats français et anglais), sinon le modèle a un seul nouvel essai, puis l'utilisateur voit les résultats bruts des outils ; un avertissement fixe « information, pas un conseil financier » ; « je ne sais pas » quand les outils ne renvoient rien ; le texte récupéré est traité comme des données ; clés dans les secrets Streamlit ; plafond quotidien.
+- **Évaluation prête :** 30 questions avec les résultats attendus (15 comparaisons, 10 règles, 5 pièges, dont une instruction cachée dans un passage récupéré), lancée en CI avec coût et latence.
+
+Il est désactivé : le faire tourner demande des clés d'API payantes (Claude, Voyage AI), et aucune n'est configurée. Sans elles, la page 5 l'indique, et l'évaluation comme la mise à jour mensuelle du corpus sont sautées. Il n'y a donc **pas encore de taux de réussite, de coût ni de latence mesurés**. Le code, les 536 tests hors ligne (avec un modèle simulé) et la conception sont dans [`assistant/`](assistant/).
+
 ## Hypothèses et limites
 
 Chaque nombre supposé par le modèle de coût est une variable dbt, listée avec sa source dans [docs/assumptions.md](docs/assumptions.md) (en anglais) et dans le panneau « Comment est-ce calculé ? » de l'app. Les principales : 10 ans ; frais d'acquisition à 8 % du prix ; passe Navigo à 90,80 € par mois, dont la moitié payée par l'employeur ; 225 jours travaillés par an ; prix réglementés de l'énergie (électricité 0,194 €/kWh, gaz 0,169 €/kWh) ; rénovation à 200-450 € par m² pour les logements F/G ; prêt sur 25 ans à 3,57 %, mensualités plafonnées à 35 % des revenus.
@@ -153,7 +163,7 @@ make app     # lance l'app en local
 
 ## Prochaines étapes
 
-- **Un conseiller IA**, prévu pour la v1.1 (mars 2027).
+- **Activer l'assistant IA** (v1.1) : ajouter les clés d'API, construire le corpus des règles, lancer l'évaluation de 30 questions (seuil 27/30) et publier le taux de réussite, le coût et la latence.
 - **Relancer l'étude ligne 14 au fil des données.** Chaque livraison DVF allonge la période « après », et les lignes 15 Sud, 16 et 17 ouvrent en 2027-2028 : la même méthode s'applique.
 - **Mieux que des médianes de commune** : une estimation pour une adresse donnée en page 1, et les données d'état et d'étage qui manquent à DVF.
 - **Un périmètre plus large** : le neuf (frais d'acquisition réduits), les locataires, d'autres métropoles.
@@ -167,6 +177,7 @@ commute/        moteur de temps de trajet en transports en commun (r5py)
 orchestration/  assets Dagster
 ml/             modèle de prix au m², évaluation, fiche modèle
 study/          étude en doubles différences sur la ligne 14
+assistant/      assistant IA : outils, corpus des règles, garde-fous, évaluation (v1.1)
 app/            app Streamlit (FR/EN), test de fumée
 notebooks/      les analyses derrière les constats ci-dessus
 docs/           sources, hypothèses, architecture, captures

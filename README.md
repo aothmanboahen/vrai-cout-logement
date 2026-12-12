@@ -38,7 +38,7 @@ The data: every home sold in the 8 départements from July 2021 to June 2026 (62
 | Renovation | Provision for poorly rated (F/G) homes, shown as a range |
 | Climate risk | Flags only (flood zone, clay shrink-swell), no euro figure |
 
-Every figure is an **estimate**, with its assumptions visible. Four pages: where to buy, the market, estimate a home (price model), the metro effect (Line 14).
+Every figure is an **estimate**, with its assumptions visible. Four pages: where to buy, the market, estimate a home (price model), the metro effect (Line 14); a fifth, the AI assistant, is built but not activated.
 
 **Scope:** Île-de-France only (départements 75, 77, 78, 91, 92, 93, 94, 95), owner-occupiers, existing flats and houses.
 
@@ -100,6 +100,16 @@ Difference-in-differences on DVF sales: homes within 800 m of one of the 8 new s
 
 So there's no opening effect the study can demonstrate. It measures the opening only, since the stations were announced years before 2021. Design, variants and limits: [study/README.md](study/README.md).
 
+### AI assistant (page 5, v1.1: built, not activated)
+
+*Mon conseiller logement* answers questions in a chat, with the user's profile asked once per session. The model can call exactly 4 read-only tools on the published tables: find options, compare communes, estimate a price, explain the rules. It must answer in a fixed schema: a comparison card (3 options with cost breakdown, commute, energy, risk flags, price range, what to check before buying, sources) or a rules answer.
+
+- **Rules answers come only from official pages:** 28 service-public.gouv.fr guides (Licence Ouverte) in 571 passages, each cited with its update and fetch dates; DuckDB vector search over Voyage AI embeddings, refreshed monthly. ANIL's content can't be reproduced without written permission, so ANIL appears only as a link.
+- **Guardrails in code, not only in the prompt:** every number in an answer must appear in a tool result of that question (French and English formats), or the model gets one retry and then the user sees the raw tool results; a fixed "information, not financial advice" notice; "I don't know" when the tools return nothing; retrieved text treated as data; keys in Streamlit secrets; a daily cap.
+- **Evaluation ready:** 30 questions with expected outcomes (15 comparisons, 10 rules, 5 traps, one of them a planted instruction inside a retrieved passage), run in CI with cost and latency.
+
+It is switched off: running it needs paid API keys (Claude, Voyage AI), and none are configured. Without them page 5 says so, and the evaluation and the monthly corpus job skip. So there is **no measured pass rate, cost or latency yet**. The code, the 536 offline tests (with a scripted model) and the design are in [`assistant/`](assistant/).
+
 ## Assumptions and limits
 
 Every number the cost model assumes is a dbt var, listed with its source in [docs/assumptions.md](docs/assumptions.md) and in the app's "How is this calculated?" panel. The main ones: 10 years; buying costs at 8% of the price; a Navigo pass at €90.80 a month, half paid by the employer; 225 working days a year; regulated energy prices (electricity €0.194/kWh, gas €0.169/kWh); renovation at €200-450 per m² for F/G homes; a 25-year loan at 3.57%, with repayments capped at 35% of income.
@@ -153,7 +163,7 @@ make app     # launch the app locally
 
 ## Next steps
 
-- **An AI advisor**, planned for v1.1 (March 2027).
+- **Activate the AI assistant** (v1.1): add the API keys, build the rules corpus, run the 30-question evaluation (pass mark 27/30) and publish the pass rate, cost and latency.
 - **Rerun the Line 14 study as data arrives.** Every DVF delivery extends the "after" period, and Lines 15 South, 16 and 17 open in 2027-2028: the same design applies.
 - **Better than commune medians**: an estimate for a given address on page 1, and the condition and floor data DVF lacks.
 - **Wider scope**: new-build homes (lower buying costs), renters, other metropolitan areas.
@@ -167,6 +177,7 @@ commute/        public-transport travel-time engine (r5py)
 orchestration/  Dagster assets
 ml/             price-per-m² model, evaluation, model card
 study/          Line 14 difference-in-differences study
+assistant/      AI assistant: tools, rules corpus, guardrails, evaluation (v1.1)
 app/            Streamlit app (FR/EN), smoke test
 notebooks/      the analyses behind the findings above
 docs/           sources, assumptions, architecture, screenshots
