@@ -4,13 +4,27 @@ Read at the start of every working session (working rule 2).
 
 ## Current phase
 
-**Phase 9 — Deployment** · started 2026-12-06 · status: **done, awaiting the user's review** (D89: Phase 9 before Phase 8)
+**Phase 10 — Packaging** · started 2026-12-12 · status: **done, awaiting the user's review** (D92: Phase 10 before Phase 8)
 
-Phase 0 to Phase 7: done (Phase 7 accepted 2026-12-06). Phase 9: done, to review.
+Phase 0 to Phase 9: done (Phase 9: the study step was rerun in a new clone at the user's request, then the user sent the Phase 10 brief, 2026-12-12). Phase 10: done, to review.
 
-**Next: Phase 8, the last phase** (D89), after the user accepts Phase 9.
+**Next: Phase 8, the last phase** (D89, D92), after the user accepts Phase 10.
 
-### Phase 9 results
+### Phase 10 results
+
+- **Finding 1, true cost** (`notebooks/02_true_cost.ipynb`, D94): workplace fixed at Châtelet, flats, communes with their own median only. 13,118 pairs of communes within 5% in price: median gap 17 min one way, 26% are 30+ min apart. Example: Bussy-Saint-Georges vs Fontainebleau, 53 m² flat €230,400 vs €231,400 (+0.5%), 46 vs 84 min (+2,850 h over 10 years), F/G share 0.4% vs 17.4%, energy + renovation +€11,106.
+- **Findings 2 and 3** reuse existing results: EDA notebook (flat median +0.9% vs fixed-mix -8.6%, 2021Q3-2026Q2; every département below its peak, -3.1% to -19.1%; sales -52% to 2024Q1) and the Line 14 study.
+- **Repeated-price trap** measured (`transform/analyses/repeated_price_trap.sql`, `dbt show`): 884,134 DVF sales on 2,118,972 rows; 557,315 (63%) span several rows; no sale has differing prices across its rows; a naive sum of rows gives €4,518.5 bn vs €410.5 bn.
+- **Architecture diagram** `docs/architecture.svg` (hand-written SVG, checked rendered in Edge). **Page 1 GIFs** `docs/page1_en.gif`, `docs/page1_fr.gif` (D93): default view, max commute 60 → 90 min (113 → 368 areas), scroll to the top 10; 800 px, ~800 KB each.
+- **READMEs** (EN, FR, same structure): badges incl. live app, hook, GIF, question + 3 findings, what the app counts, architecture + Dagster graph, data quality (row funnel, repeated-price trap, tests, commute checks, DPE match rate, ONRE gap), results (model vs baseline table, Line 14 chart + placebo table), assumptions and limits, how to run, CI and freshness, next steps.
+- **`docs/communication.md`**: CV bullet (FR, EN, short version), LinkedIn post in French leading with finding 1, 90-second pitch in FR and EN (~235 words each).
+- dbt now counts 38 models and 122 tests (the README said 114 tests since Phase 4).
+
+### Phase 10 brief (user, 2026-12-12)
+
+README (EN) + README.fr.md: hook + live link + CI badge + GIF of page 1; question and 3 headline findings with numbers; architecture image + Dagster graph; data quality (raw → clean rows, the repeated-price trap, tests, commute checks, DPE match rate, ONRE gap); results (model vs baseline, Line 14 chart + placebos); assumptions and limits; how to run; next steps. Draft for the user: a CV bullet, a LinkedIn post in French that leads with the finding, and a 90-second interview pitch in FR and EN. **Done when:** README complete in both languages; drafts in docs/communication.md.
+
+### Phase 9 results (Phase 9: Deployment, 2026-12-06 to 2026-12-12, done)
 
 - **Public app:** https://vrai-cout-logement.streamlit.app/ (Streamlit Community Cloud, reads the newest export Release). The user checked it on a phone and a laptop on 2026-12-06; it answers HTTP 200 on 2026-12-12.
 - **Pinned requirements:** `app` dependency group in `pyproject.toml`, exported from `uv.lock` to `app/requirements.txt` (exact pins; a test checks it matches the lock). `packages.txt` installs `libgomp1` (OpenMP, needed by LightGBM) on Streamlit Cloud.
@@ -211,6 +225,9 @@ Staging (DVF, Filosofi, COG, housing, DPE, BDNB, Géorisques); `int_sales__resid
 | D89 | 2026-12-06 | **Phase 9 runs before Phase 8; Phase 8 becomes the last phase** (user) | The user's choice, to fit the project's structure and workflow. Phase numbers stay as in the plan; only the order changes. |
 | D90 | 2026-12-06 | The **Docker image holds the app only**; it reads the newest export Release like Streamlit Cloud, and the pipeline (`make all`) runs outside it | The pipeline needs Java 21, tens of GB of data and hours; the app needs only the published aggregates. One small image, the same code path as the public app. |
 | D91 | 2026-12-06 | **Smoke test with minimum row counts** set a little below the scope (e.g. 1,200 areas for 1,285), run in CI against the Release and in `refresh.yml` before publishing | A truncated or broken export never reaches the public app, while a commune merger does not fail the check. |
+| D92 | 2026-12-12 | **Phase 10 (packaging) runs before Phase 8; Phase 8 stays the last phase** (user) | The user sent the Phase 10 brief after Phase 9. Same principle as D89: numbers unchanged, order changed. |
+| D93 | 2026-12-12 | Page 1 GIFs **recorded with headless Edge driven over the DevTools protocol** by a throwaway script (not committed), 800 px and 128 colours to stay under the repo's 1 MB file limit | No new dependency (`websockets` and Pillow are already in the environment through the stack); the pre-commit large-file hook stays in force. A real wheel event scrolls the page; setting `scrollTop` from JavaScript did not show in headless screenshots. |
+| D94 | 2026-12-12 | Headline finding 1 compares **communes with their own price median only**, workplace fixed at Châtelet; the README quotes the region-wide pair statistic next to one illustrative pair | 1,224 rows fall back to the département median, so many communes share an identical price and would make fake look-alikes. One pair alone would be cherry-picking; the statistic over all 13,118 same-price pairs shows it is typical. |
 | D21 | 2026-12-01 | Live URL checks are pytest tests marked `network`, excluded from `make test` | `make test` must stay offline and deterministic (CI); `uv run pytest -m network` re-checks sources on demand. |
 
 ## Open questions
