@@ -7,6 +7,8 @@
 
 > Two flats cost the same. One is 35 minutes from your job, the other 70, and one needs a €30,000 energy renovation. This app shows the real price.
 
+**Live app:** https://vrai-cout-logement.streamlit.app/ (French and English, works on a phone)
+
 🇫🇷 [Lire en français](README.fr.md)
 
 > **Status: in development.** Public launch planned for 26 February 2027. Progress and design decisions are logged in [PROGRESS.md](PROGRESS.md).
@@ -34,7 +36,7 @@ Every figure is an **estimate** with its assumptions visible and adjustable.
 **Prerequisites:** [uv](https://docs.astral.sh/uv/), GNU make, Git. Java 21 is needed for the commute engine (`make commute`).
 
 ```bash
-git clone https://github.com/<your-username>/vrai-cout-logement.git
+git clone https://github.com/aothmanboahen/vrai-cout-logement.git
 cd vrai-cout-logement
 make help    # list the commands
 make all     # full pipeline: ingest → transform → commute → train → study
@@ -42,6 +44,10 @@ make app     # launch the app locally
 ```
 
 `uv` installs the pinned Python (3.12) and the locked dependencies automatically on the first `uv run`. No manual virtual-environment setup.
+
+**What a full `make all` costs** (measured on a fresh clone, Windows laptop, home connection, 6-7 December 2026): about **15 hours** end to end and **24 GB** of disk in `data/`. The downloads take about 10.5 hours, 6.5 of them for the energy labels (DPE): the ADEME API sends them page by page and sometimes drops the connection, and the download retries and resumes on its own. The commute calculation takes about 2 h 15. Re-runs skip downloads that are already finished.
+
+**To use the app only, you need none of this:** `make app` reads the published data from the latest GitHub Release.
 
 | Command | What it does | Available from |
 |---|---|---|
@@ -52,6 +58,7 @@ make app     # launch the app locally
 | `make app` | Launch the Streamlit app (FR/EN) on http://localhost:8501 | Phase 5 |
 | `make train` | Train and evaluate the price model | Phase 6 |
 | `make study` | Run the Line 14 study | Phase 7 |
+| `make smoke` | Check the published data: every Parquet file loads with at least its minimum row count | Phase 9 |
 | `make test` | Lint (ruff) and run the tests (pytest) | now |
 
 **Contributing:** run `uv run pre-commit install` once so every commit is linted and checked for accidentally added data files or secrets.

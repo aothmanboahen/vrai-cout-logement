@@ -7,6 +7,8 @@
 
 > Deux appartements au même prix. L'un est à 35 minutes de votre travail, l'autre à 70, et l'un cache 30 000 € de rénovation énergétique. Cette app montre le vrai prix.
 
+**App en ligne :** https://vrai-cout-logement.streamlit.app/ (en français et en anglais, fonctionne sur téléphone)
+
 🇬🇧 [Read in English](README.md)
 
 > **Statut : en développement.** Lancement public prévu le 26 février 2027. L'avancement et les choix de conception sont consignés dans [PROGRESS.md](PROGRESS.md) (en anglais).
@@ -34,7 +36,7 @@ Chaque chiffre est une **estimation**, avec ses hypothèses visibles et modifiab
 **Prérequis :** [uv](https://docs.astral.sh/uv/), GNU make, Git. Java 21 est nécessaire pour le moteur de trajets (`make commute`).
 
 ```bash
-git clone https://github.com/<votre-identifiant>/vrai-cout-logement.git
+git clone https://github.com/aothmanboahen/vrai-cout-logement.git
 cd vrai-cout-logement
 make help    # liste des commandes
 make all     # pipeline complet : ingestion → transformation → trajets → modèle → étude
@@ -42,6 +44,10 @@ make app     # lance l'app en local
 ```
 
 `uv` installe automatiquement la version de Python figée (3.12) et les dépendances verrouillées au premier `uv run`. Aucun environnement virtuel à créer à la main.
+
+**Ce que coûte un `make all` complet** (mesuré sur un clone neuf, portable Windows, connexion domestique, 6-7 décembre 2026) : environ **15 heures** de bout en bout et **24 Go** de disque dans `data/`. Les téléchargements prennent environ 10 h 30, dont 6 h 30 pour les DPE : l'API de l'ADEME les envoie page par page et coupe parfois la connexion ; le téléchargement réessaie et reprend tout seul. Le calcul des trajets prend environ 2 h 15. Une relance saute les téléchargements déjà terminés.
+
+**Pour utiliser l'app seulement, rien de tout cela n'est nécessaire :** `make app` lit les données publiées dans la dernière Release GitHub.
 
 | Commande | Rôle | Disponible à partir de |
 |---|---|---|
@@ -52,6 +58,7 @@ make app     # lance l'app en local
 | `make app` | Lance l'app Streamlit (FR/EN) sur http://localhost:8501 | Phase 5 |
 | `make train` | Entraîne et évalue le modèle de prix | Phase 6 |
 | `make study` | Lance l'étude sur la ligne 14 | Phase 7 |
+| `make smoke` | Vérifie les données publiées : chaque fichier Parquet se charge avec au moins son nombre minimal de lignes | Phase 9 |
 | `make test` | Vérifie le code (ruff) et lance les tests (pytest) | dès maintenant |
 
 **Contribuer :** lancez une fois `uv run pre-commit install` pour que chaque commit soit vérifié (style du code, fichiers de données ou secrets ajoutés par erreur).
