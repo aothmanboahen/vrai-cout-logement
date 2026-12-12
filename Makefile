@@ -10,7 +10,7 @@
 UV ?= uv
 
 .DEFAULT_GOAL := help
-.PHONY: help ingest transform commute orchestrate train study app smoke test all
+.PHONY: help ingest transform commute orchestrate train study rules app smoke eval test all
 
 help:
 	@echo vrai-cout-logement - available commands:
@@ -21,6 +21,8 @@ help:
 	@echo make orchestrate - Open the Dagster UI: asset graph, runs, partial reruns [Phase 4]
 	@echo make train - Train and evaluate the price-per-m2 model [Phase 6]
 	@echo make study - Run the Line 14 difference-in-differences study
+	@echo make rules - Build the official passages of the assistant, needs VOYAGE_API_KEY [Phase 8]
+	@echo make eval - Run the 30-question evaluation of the assistant, needs both API keys [Phase 8]
 	@echo make app - Launch the Streamlit app locally [Phase 5]
 	@echo make smoke - Check the published data: every Parquet file loads with enough rows [Phase 9]
 	@echo make test - Lint with ruff and run the Python tests with pytest
@@ -56,11 +58,19 @@ train:
 study:
 	$(UV) run python -m study.line14
 
+# Not in `all`: it calls the embeddings API, so it needs a key a fresh clone does not have
+rules:
+	$(UV) run python -m ingestion.download_service_public
+	$(UV) run python -m assistant.rag.build
+
 app:
 	$(UV) run streamlit run app/main.py --server.address localhost --server.headless true
 
 smoke:
 	$(UV) run python -m app.smoke
+
+eval:
+	$(UV) run python -m assistant.eval
 
 test:
 	$(UV) run ruff check .
