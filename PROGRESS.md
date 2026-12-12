@@ -4,11 +4,24 @@ Read at the start of every working session (working rule 2).
 
 ## Current phase
 
-**Phase 7 — Signature study: Line 14 effect** · started 2026-12-06 · status: **done; accepted by the user 2026-12-06**
+**Phase 9 — Deployment** · started 2026-12-06 · status: **done, awaiting the user's review** (D89: Phase 9 before Phase 8)
 
-Phase 0 to Phase 7: done (Phase 7 accepted 2026-12-06).
+Phase 0 to Phase 7: done (Phase 7 accepted 2026-12-06). Phase 9: done, to review.
 
-**Next: Phase 9, then Phase 8 as the last phase** (D89). Waiting for the user's Phase 9 brief.
+**Next: Phase 8, the last phase** (D89), after the user accepts Phase 9.
+
+### Phase 9 results
+
+- **Public app:** https://vrai-cout-logement.streamlit.app/ (Streamlit Community Cloud, reads the newest export Release). The user checked it on a phone and a laptop on 2026-12-06; it answers HTTP 200 on 2026-12-12.
+- **Pinned requirements:** `app` dependency group in `pyproject.toml`, exported from `uv.lock` to `app/requirements.txt` (exact pins; a test checks it matches the lock). `packages.txt` installs `libgomp1` (OpenMP, needed by LightGBM) on Streamlit Cloud.
+- **Dockerfile:** the app only (D90), Python 3.12.16-slim, non-root user, health check. CI job `app-image` builds it, runs the smoke test inside it against the newest Release and checks that the app starts.
+- **Smoke test** `app/smoke.py` (`make smoke`, D91): loads every Parquet file, the price model and the study the way the app does, and checks minimum row counts. Runs in CI against the Release and in `refresh.yml` on `data/export` before publishing. CI green on `eee5953`.
+- **Fresh clone, `make all`** (commit `efde79e`, Windows laptop, home connection, 6-7 Dec 2026): ingest, transform (dbt 161/161), commute (17/17), train passed; ~15 h 15 end to end, 24 GB in `data/`. Downloads ~10 h 25, of which DPE ~6 h 40 (ADEME dropped the connection several times; the download resumed by itself each time); commute ~2 h 13; train ~1 h. The **last step, `make study`, crashed at start** with Windows error 0xC0000142 (a DLL failed to initialise), at 10:06:55 UTC, two minutes after the Claude Code session that launched the run had ended, not on a Python error. When checked on 2026-12-12, a Temp-folder cleanup had removed most of the clone's virtualenv (7,568 of ~37,000 files left). After `uv sync --frozen --reinstall` (the lock, as a fresh clone installs it), `make study` passed in 4 min 37 on the same clone. Results equal the committed ones (main +2.3%, +0.2% to +5.8%; placebos unchanged); the station-area x quarter variant gives +2.809%, as on the GitHub runner. Model: 12.3% median error, 81.5% coverage, unchanged; small gaps (e.g. low model 242 vs 221 rounds) come from DPEs issued since (known limit). **To decide (user):** whether this counts as "fresh clone runs make all" or whether to rerun `make study` alone in a new clone.
+- READMEs (EN/FR): live link, real clone URL, measured time and disk of `make all`, `make smoke`.
+
+### Phase 9 brief (user, 2026-12-06)
+
+Streamlit Community Cloud; pinned requirements; Dockerfile; CI smoke test that loads each Parquet and checks minimum row counts. **Done when:** public link works on phone and laptop; fresh clone runs with make all.
 
 ### Phase 7 progress
 
@@ -196,6 +209,8 @@ Staging (DVF, Filosofi, COG, housing, DPE, BDNB, Géorisques); `int_sales__resid
 | D87 | 2026-12-06 | Placebo ring = **3-4 km vs the same 1.5-3 km control**; fake opening = before data only (Jul 2021-Jun 2023), fake "after" from July 2022; event study in calendar half-years over all periods, reference 2023H1 | Each placebo keeps everything else identical to the main estimate, so a non-zero result can only come from what is being tested (distance, timing). |
 | D88 | 2026-12-06 | Opening dates come from the **joint RATP / SGP / IDFM press releases**, not an IDFM dataset; positions from the IDFM GTFS | IDFM's station datasets carry no opening date, and its website refuses automated requests (HTTP 403). The co-signed press releases are the primary source; each row of `line14_openings.csv` cites its PDF. |
 | D89 | 2026-12-06 | **Phase 9 runs before Phase 8; Phase 8 becomes the last phase** (user) | The user's choice, to fit the project's structure and workflow. Phase numbers stay as in the plan; only the order changes. |
+| D90 | 2026-12-06 | The **Docker image holds the app only**; it reads the newest export Release like Streamlit Cloud, and the pipeline (`make all`) runs outside it | The pipeline needs Java 21, tens of GB of data and hours; the app needs only the published aggregates. One small image, the same code path as the public app. |
+| D91 | 2026-12-06 | **Smoke test with minimum row counts** set a little below the scope (e.g. 1,200 areas for 1,285), run in CI against the Release and in `refresh.yml` before publishing | A truncated or broken export never reaches the public app, while a commune merger does not fail the check. |
 | D21 | 2026-12-01 | Live URL checks are pytest tests marked `network`, excluded from `make test` | `make test` must stay offline and deterministic (CI); `uv run pytest -m network` re-checks sources on demand. |
 
 ## Open questions
