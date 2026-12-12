@@ -11,7 +11,16 @@ Phase 0 to Phase 10 done, except Phase 8 (Phase 10 delivered 2026-12-12; the use
 ### Phase 8 progress
 
 - Decisions taken with the user before any code (D95-D99): RAG on service-public.gouv.fr only; Voyage AI embeddings; Claude Opus 5.5 by default; evaluation in CI on assistant changes.
-- No API key on this machine yet: the user must create an Anthropic key and a Voyage AI key (Streamlit secrets, GitHub secrets for the eval).
+- **Built and tested offline (2026-12-12), 534 tests green:**
+  - Corpus: `ingestion/download_service_public.py` (monthly archive, Licence Ouverte), `assistant/rag/corpus.py`: 28 guides chosen from the 2,996 of the archive, parsed into **571 passages** (median 88 words, max 320) with URL, DILA's last-modified date and our download date; overseas-only branches dropped.
+  - `assistant/tools.py`: the 4 tools, read-only on the published tables, reusing the app's own arithmetic (`app.costs`, page 3's `home_row` and `predict`). On the local export they reproduce page 1 exactly (Grigny 94,500-96,700 €, 113 areas, budget 210,400 €). Numbers rounded as the app shows them; inputs echoed; ambiguous commune names (4 duplicates, "Bussy") return candidates instead of a guess.
+  - `assistant/schema.py` (Pydantic answer: comparison card, rules answer or unknown), `assistant/guardrails.py` (number check in French and English formats, fixed notice, "I don't know", daily cap), `assistant/llm_client.py` (neutral interface, Anthropic adapter, scripted client), `assistant/prompts.py`, `assistant/agent.py` (tool loop, checks, one retry, raw results).
+  - Page 5 `app/views/assistant.py`: profile once (session only, editable), chat, cards, citations with dates, notice, caps; FR/EN strings.
+  - `assistant/rag/embed.py` + `build.py` (passages + 1024-d vectors in one Parquet file), Dagster assets `download/service_public` and `assistant/rules_corpus` before the export, smoke test checks the passages (>= 300 rows, >= 15 guides, URL and dates), `make rules`, `make eval`.
+  - Evaluation `assistant/eval/`: 30 questions (15 comparisons, 10 rules, 5 traps incl. a planted instruction in a retrieved passage), graded on expected outcomes; every accepted answer's numbers re-checked; cost and latency reported. Workflows: `assistant-eval.yml` (D99), monthly `rules` job in `refresh.yml`.
+- **Waiting on the user:** an Anthropic API key and a Voyage AI key, in the git-ignored `.streamlit/secrets.toml` locally (read by the app and the command-line tools), then as Streamlit Cloud secrets and GitHub secrets. Until then nothing has called a model or the embeddings API.
+- **Still to do with the keys:** confirm the Voyage response format on a first call; build the real corpus; tune `MIN_SIMILARITY` (0.35 is a placeholder until real vectors exist); run the evaluation (pass mark 27/30); publish the passages to the Release **before** pushing the smoke-test change (CI checks the live Release); push; set the secrets on Streamlit Cloud; README section with pass rate, cost and latency.
+- Order matters: publishing `rules_passages.parquet` first, then pushing, keeps CI green.
 
 ### Phase 8 brief (user, 2026-12-12)
 
@@ -240,6 +249,10 @@ Staging (DVF, Filosofi, COG, housing, DPE, BDNB, Géorisques); `int_sales__resid
 | D97 | 2026-12-12 | Default LLM **Claude Opus 5.5** (`claude-opus-5-5`) through the official `anthropic` SDK; provider and model in config; **own tool loop** on the Messages API; `pydantic` for the card schema (user) | The brief asks for a model-agnostic client and a loop the app controls (exactly 4 tools, number post-check, one retry), so no hosted agent service. New dependencies: `anthropic`, `pydantic` (named in the brief, approved with the model choice). |
 | D98 | 2026-12-12 | Vector search = **exact cosine similarity in DuckDB core** (`array_cosine_similarity` on FLOAT[1024]), no `vss` extension | Checked on DuckDB 2.0.1. A few hundred passages: an exact scan is instant, needs no extension download at runtime and no experimental index persistence. |
 | D99 | 2026-12-12 | The 30-question **evaluation runs in CI when assistant code or prompts change**, on a manual trigger and monthly after the refresh; offline tests with a scripted fake LLM run on every push (user) | Real calls cost money and need the API keys as GitHub secrets; README-only pushes don't need them. |
+| D100 | 2026-12-12 | The card's "energy class + source" is the **area's estimated F/G share and expected kWh/m²/year, sourced to its ADEME labels and marked as an estimate**; a precise class only when the user gives their home's class (page 3) | No per-commune class distribution is published; inventing a "typical class" from final energy would mislead (DPE classes use primary energy and emissions). |
+| D101 | 2026-12-12 | `make rules` (download + build) is **not part of `make all`**; the Dagster export depends on the corpus | The corpus needs a Voyage key; a fresh clone must still run `make all` without one (Phase 9 criterion). refresh.yml has the key as a secret. |
+| D102 | 2026-12-12 | The daily cap is an **in-memory counter per app process** (UTC day), plus a per-session cap | Streamlit Community Cloud gives no shared storage; the counter restarts with the app, which is acceptable for a spending guard. Values in `assistant/config.toml`. |
+| D103 | 2026-12-12 | The evaluation **re-checks the numbers of every accepted answer independently** and reports the count (must be 0) | "Every number traces to a tool call" is a done-when criterion: measured, not assumed from the design. |
 | D21 | 2026-12-01 | Live URL checks are pytest tests marked `network`, excluded from `make test` | `make test` must stay offline and deterministic (CI); `uv run pytest -m network` re-checks sources on demand. |
 
 ## Open questions
