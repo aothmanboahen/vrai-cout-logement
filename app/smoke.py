@@ -7,7 +7,8 @@ export is caught before the public app shows it (D91).
     uv run python -m app.smoke                  # newest export Release on GitHub
     uv run python -m app.smoke --dir data/export
 
-It also loads the price model and the Line 14 study the way the app does.
+It also loads the price model and the Line 14 study the way the app does, and checks
+the assistant's official passages (columns, guides, embeddings).
 Exit code 0 when every check passes, 1 otherwise.
 """
 
@@ -23,9 +24,11 @@ from pathlib import Path
 import lightgbm as lgb
 import pandas as pd
 
-from app.data import fetch, release_assets
+from app.data import RULES_FILE, fetch, release_assets
 from ml.train import META_FILE, MODEL_FILES
 from study.line14 import RESULTS_FILE as STUDY_FILE
+
+RULES_META_FILE = "rules_corpus.json"  # assistant.rag.build.CORPUS_META_FILE
 
 # Île-de-France has ~1,265 communes; with Paris in 20 arrondissements the
 # export has 1,285 areas. Minimums sit a little below the scope, so a new
@@ -45,6 +48,19 @@ MIN_ROWS: dict[str, int] = {
     "mart_energy_benchmark.parquet": 1,
     "price_model_communes.parquet": MIN_AREAS * PROPERTY_TYPES,
     "travel_times_*.parquet": MIN_AREAS * JOB_HUBS,
+    # the assistant's official passages: 571 from 28 guides when built (Phase 8)
+    RULES_FILE: 300,
+}
+MIN_GUIDES = 15  # the brief asks for 15 to 30 official pages
+RULES_COLUMNS = {
+    "passage_id",
+    "fiche_id",
+    "title",
+    "url",
+    "source_modified",
+    "fetched_at_utc",
+    "text",
+    "embedding",
 }
 
 log = logging.getLogger(__name__)
@@ -66,6 +82,21 @@ def check_parquet(name: str, frame: pd.DataFrame) -> list[str]:
     if len(frame) < minimum:
         return [f"{name}: {len(frame):,} rows, expected at least {minimum:,}"]
     return []
+
+
+def check_rules(frame: pd.DataFrame) -> list[str]:
+    """Problems with the assistant's passages: missing columns, too few guides, no vectors."""
+    missing = RULES_COLUMNS - set(frame.columns)
+    if missing:
+        return [f"{RULES_FILE}: missing columns {sorted(missing)}"]
+    problems = []
+    if frame["fiche_id"].nunique() < MIN_GUIDES:
+        problems.append(
+            f"{RULES_FILE}: {frame['fiche_id'].nunique()} guides, expected {MIN_GUIDES}+"
+        )
+    if frame["embedding"].isna().any() or frame["url"].eq("").any():
+        problems.append(f"{RULES_FILE}: passages without an embedding or a URL")
+    return problems
 
 
 def check_manifest(manifest: dict, counts: dict[str, int]) -> list[str]:
@@ -97,13 +128,15 @@ def check_release(names: list[str], read: Callable[[str], bytes]) -> list[str]:
         counts[name] = len(frame)
         log.info("%-36s %8s rows", name, f"{len(frame):,}")
         problems += check_parquet(name, frame)
+        if name == RULES_FILE:
+            problems += check_rules(frame)
 
     if "manifest.json" in names:
         problems += check_manifest(json.loads(read("manifest.json")), counts)
     else:
         problems.append("manifest.json: missing")
 
-    for name in [*MODEL_FILES.values(), META_FILE, STUDY_FILE]:
+    for name in [*MODEL_FILES.values(), META_FILE, STUDY_FILE, RULES_META_FILE]:
         if name not in names:
             problems.append(f"{name}: missing")
     if not problems:

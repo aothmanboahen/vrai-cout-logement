@@ -69,7 +69,8 @@ def export_marts(
             "Aggregates derived from DVF (DGFiP, Etalab), ADEME DPE, BDNB, Insee, IGN, IDFM "
             "and Géorisques open data. Individual sales are not included. Travel times use "
             "the IDFM GTFS (Licence Mobilités) and OpenStreetMap data, © OpenStreetMap "
-            "contributors, ODbL."
+            "contributors, ODbL. The assistant's rules passages come from service-public.gouv.fr "
+            "(DILA), Licence Ouverte / Etalab 2.0."
         ),
     }
     (out_dir / "manifest.json").write_text(

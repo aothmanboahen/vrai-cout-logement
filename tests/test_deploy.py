@@ -11,6 +11,8 @@ import pandas as pd
 import pytest
 
 from app import smoke
+from app.data import RULES_FILE
+from app.smoke import RULES_META_FILE
 from ml.train import META_FILE, MODEL_FILES
 from study.line14 import RESULTS_FILE as STUDY_FILE
 
@@ -47,7 +49,38 @@ def export(tmp_path: Path, model_text: str) -> Path:
         (tmp_path / name).write_bytes(model_text.encode("utf-8"))  # LF, as published
     (tmp_path / META_FILE).write_text("{}", encoding="utf-8")
     (tmp_path / STUDY_FILE).write_text(json.dumps({"main": {"coef": 0.0}}), encoding="utf-8")
+    rules_passages(571, 28).to_parquet(tmp_path / RULES_FILE)
+    (tmp_path / RULES_META_FILE).write_text("{}", encoding="utf-8")
     return tmp_path
+
+
+def rules_passages(n: int, guides: int) -> pd.DataFrame:
+    """Passages shaped like rules_passages.parquet."""
+    fiche = [f"F{i % guides}" for i in range(n)]
+    return pd.DataFrame(
+        {
+            "passage_id": [f"{f}-{i}" for i, f in enumerate(fiche)],
+            "fiche_id": fiche,
+            "title": "t",
+            "url": [
+                f"https://www.service-public.gouv.fr/particuliers/vosdroits/{f}" for f in fiche
+            ],
+            "source_modified": "2026-08-05",
+            "fetched_at_utc": "2026-12-12T09:00:00+00:00",
+            "text": "x",
+            "embedding": [[0.1, 0.2]] * n,
+        }
+    )
+
+
+def test_rules_passages_need_enough_guides_and_columns(export: Path) -> None:
+    rules_passages(571, 10).to_parquet(export / RULES_FILE)
+    assert run(export) == [f"{RULES_FILE}: 10 guides, expected 15+"]
+    rules_passages(571, 28).drop(columns="fetched_at_utc").to_parquet(export / RULES_FILE)
+    assert run(export) == [f"{RULES_FILE}: missing columns ['fetched_at_utc']"]
+    (export / RULES_META_FILE).unlink()
+    rules_passages(571, 28).to_parquet(export / RULES_FILE)
+    assert run(export) == [f"{RULES_META_FILE}: missing"]
 
 
 def run(folder: Path) -> list[str]:

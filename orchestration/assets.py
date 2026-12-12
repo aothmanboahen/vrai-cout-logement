@@ -31,9 +31,11 @@ from dagster_dbt import (
     get_asset_key_for_model,
 )
 
+from assistant.rag import build as rules
 from commute.travel_times import OUTPUT_DIR, WALKING_SPEED_KMH
 from ingestion.config import DATA_DIR, REPO_ROOT, WAREHOUSE_PATH
 from ingestion.download_gtfs import REFERENCE_DAY
+from ingestion.download_service_public import latest_archive
 from ingestion.load_raw import CSV_TABLES, GEO_TABLES
 from ml import train
 from orchestration.export import EXPORT_TABLES, export_marts
@@ -239,6 +241,35 @@ def line14_study() -> dg.MaterializeResult:
     )
 
 
+# Not in SOURCES: the assistant's corpus feeds no raw table (Phase 8, D95)
+download_service_public = _download_asset("service_public")
+
+
+@dg.asset(
+    key=["assistant", "rules_corpus"],
+    deps=[["download", "service_public"]],
+    group_name="assistant",
+    kinds={"python"},
+)
+def rules_corpus() -> dg.MaterializeResult:
+    """Official passages + embeddings for explain_rules (assistant/rag/build.py).
+
+    Needs VOYAGE_API_KEY (a GitHub secret in refresh.yml).
+    """
+    key = os.environ.get("VOYAGE_API_KEY")
+    if not key:
+        raise dg.Failure("VOYAGE_API_KEY is not set: the rules corpus needs the embeddings API")
+    meta = rules.build(latest_archive(), key)
+    return dg.MaterializeResult(
+        metadata={
+            "passages": meta["passages"],
+            "guides": len(meta["fiches"]),
+            "fetched_at_utc": meta["fetched_at_utc"],
+            "embedding_tokens": meta["embedding_tokens"],
+        }
+    )
+
+
 @dg.asset(
     key=["export", "parquet"],
     deps=[
@@ -246,13 +277,14 @@ def line14_study() -> dg.MaterializeResult:
         ["commute", "travel_times"],
         ["ml", "price_model"],
         ["study", "line14"],
+        ["assistant", "rules_corpus"],
     ],
     group_name="export",
     kinds={"parquet"},
 )
 def export_parquet() -> dg.MaterializeResult:
-    """Aggregated marts, commute matrix, price model and study results (D58, D74, D85)."""
+    """Aggregated marts, commute matrix, price model, study, rules corpus (D58, D74, D85, D95)."""
     matrix = OUTPUT_DIR / f"travel_times_{REFERENCE_DAY.isoformat()}.parquet"
-    extra = (matrix, *train.published_files(), *line14.published_files())
+    extra = (matrix, *train.published_files(), *line14.published_files(), *rules.published_files())
     counts = export_marts(WAREHOUSE_PATH, EXPORT_DIR, extra_files=extra)
     return dg.MaterializeResult(metadata={f"rows_{t}": n for t, n in counts.items()})

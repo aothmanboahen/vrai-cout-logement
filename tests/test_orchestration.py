@@ -124,7 +124,9 @@ def test_asset_graph_links_the_whole_pipeline() -> None:
         "commute/travel_times",
         "ml/price_model",
         "study/line14",
+        "assistant/rules_corpus",
     }
+    assert parents("assistant", "rules_corpus") == {"download/service_public"}
     # load_raw recreates the warehouse file: seeds must be built after it
     assert {f"raw/{t}" for t in RAW_TABLES} <= parents("reference", "job_hubs")
     assert defs.resolve_job_def("full_pipeline")  # resolves despite dbt -> commute -> dbt
