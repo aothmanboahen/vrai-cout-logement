@@ -182,24 +182,38 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }}
     steps:
+      # Until the VOYAGE_API_KEY secret exists the assistant stays off: skip (D104)
+      - name: Is the assistant activated?
+        id: key
+        run: |
+          if [[ -z "$VOYAGE_API_KEY" ]]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "No VOYAGE_API_KEY secret: rules corpus not rebuilt." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/checkout@v7
+        if: steps.key.outputs.skip != 'true'
       - uses: astral-sh/setup-uv@v10.4.2 # no floating major tag upstream
+        if: steps.key.outputs.skip != 'true'
         with:
           enable-cache: true
       - run: uv sync --frozen
+        if: steps.key.outputs.skip != 'true'
       - name: Download this month's guides and build the passages
+        if: steps.key.outputs.skip != 'true'
         run: |
           uv run python -m ingestion.download_service_public
           uv run python -m assistant.rag.build
       - name: Check the passages as the smoke test does
+        if: steps.key.outputs.skip != 'true'
         run: uv run python -m app.smoke --rules data/assistant
       - uses: actions/upload-artifact@v7
+        if: steps.key.outputs.skip != 'true'
         with:
           name: rules-corpus
           path: data/assistant
           retention-days: 30
       - name: Replace the passages in the newest export Release
-        if: ${{ !inputs.dry_run }}
+        if: ${{ steps.key.outputs.skip != 'true' && !inputs.dry_run }}
         run: |
           last=$(gh release list --limit 100 --json tagName             --jq '[.[].tagName | select(startswith("export-dvf-"))] | sort | last // empty')
           gh release upload "$last" data/assistant/rules_passages.parquet             data/assistant/rules_corpus.json --clobber

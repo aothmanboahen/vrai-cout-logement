@@ -222,3 +222,9 @@ def test_rules_folder_check(tmp_path: Path) -> None:
     assert smoke.main(["--rules", str(tmp_path)]) == 0
     rules_passages(100, 28).to_parquet(tmp_path / RULES_FILE)
     assert smoke.check_rules_folder(tmp_path) == [f"{RULES_FILE}: 100 rows, expected at least 300"]
+
+
+def test_release_without_the_assistant_corpus_passes(export: Path) -> None:
+    (export / RULES_FILE).unlink()
+    (export / RULES_META_FILE).unlink()
+    assert run(export) == []  # optional until the assistant is activated (D104)

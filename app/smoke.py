@@ -129,7 +129,8 @@ def check_release(names: list[str], read: Callable[[str], bytes]) -> list[str]:
     parquets = sorted(n for n in names if n.endswith(".parquet"))
     counts: dict[str, int] = {}
     for pattern in MIN_ROWS:
-        if not fnmatch.filter(parquets, pattern):
+        # the assistant's passages are optional until its API keys exist (D104)
+        if pattern != RULES_FILE and not fnmatch.filter(parquets, pattern):
             problems.append(f"{pattern}: missing")
     for name in parquets:
         frame = pd.read_parquet(io.BytesIO(read(name)))
@@ -144,7 +145,10 @@ def check_release(names: list[str], read: Callable[[str], bytes]) -> list[str]:
     else:
         problems.append("manifest.json: missing")
 
-    for name in [*MODEL_FILES.values(), META_FILE, STUDY_FILE, RULES_META_FILE]:
+    required = [*MODEL_FILES.values(), META_FILE, STUDY_FILE]
+    if RULES_FILE in names:
+        required.append(RULES_META_FILE)
+    for name in required:
         if name not in names:
             problems.append(f"{name}: missing")
     if not problems:

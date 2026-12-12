@@ -254,11 +254,12 @@ download_service_public = _download_asset("service_public")
 def rules_corpus() -> dg.MaterializeResult:
     """Official passages + embeddings for explain_rules (assistant/rag/build.py).
 
-    Needs VOYAGE_API_KEY (a GitHub secret in refresh.yml).
+    Needs VOYAGE_API_KEY (a GitHub secret in refresh.yml). Without it the step is
+    skipped and the export simply has no passages: the assistant stays off (D104).
     """
     key = os.environ.get("VOYAGE_API_KEY")
     if not key:
-        raise dg.Failure("VOYAGE_API_KEY is not set: the rules corpus needs the embeddings API")
+        return dg.MaterializeResult(metadata={"skipped": "VOYAGE_API_KEY is not set"})
     meta = rules.build(latest_archive(), key)
     return dg.MaterializeResult(
         metadata={
@@ -285,6 +286,7 @@ def rules_corpus() -> dg.MaterializeResult:
 def export_parquet() -> dg.MaterializeResult:
     """Aggregated marts, commute matrix, price model, study, rules corpus (D58, D74, D85, D95)."""
     matrix = OUTPUT_DIR / f"travel_times_{REFERENCE_DAY.isoformat()}.parquet"
-    extra = (matrix, *train.published_files(), *line14.published_files(), *rules.published_files())
+    corpus = tuple(p for p in rules.published_files() if p.exists())  # optional (D104)
+    extra = (matrix, *train.published_files(), *line14.published_files(), *corpus)
     counts = export_marts(WAREHOUSE_PATH, EXPORT_DIR, extra_files=extra)
     return dg.MaterializeResult(metadata={f"rows_{t}": n for t, n in counts.items()})

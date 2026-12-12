@@ -34,18 +34,30 @@ jobs:
       VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }}
       GITHUB_TOKEN: ${{ github.token }} # the app's Release reader (rate limit)
     steps:
+      # Until both secrets exist the assistant is not activated: skip, don't fail (D104)
+      - name: Are the API keys set?
+        id: keys
+        run: |
+          if [[ -z "$ANTHROPIC_API_KEY" || -z "$VOYAGE_API_KEY" ]]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "No API key secrets: evaluation skipped (assistant not activated)." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/checkout@v7
+        if: steps.keys.outputs.skip != 'true'
       - uses: astral-sh/setup-uv@v10.4.2 # no floating major tag upstream
+        if: steps.keys.outputs.skip != 'true'
         with:
           enable-cache: true
       - run: uv sync --frozen
+        if: steps.keys.outputs.skip != 'true'
       - name: Evaluate on the published data (pass mark 27/30)
+        if: steps.keys.outputs.skip != 'true'
         run: uv run python -m assistant.eval
       - name: Report
-        if: always()
+        if: always() && steps.keys.outputs.skip != 'true'
         run: cat assistant/eval/results/latest.md >> "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: always() && steps.keys.outputs.skip != 'true'
         with:
           name: assistant-eval
           path: assistant/eval/results
