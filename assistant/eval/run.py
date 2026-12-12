@@ -13,7 +13,6 @@ results/latest.md; exits 1 under the pass mark (27/30, Phase 8 brief).
 
 import json
 import logging
-import os
 import statistics
 import sys
 from dataclasses import dataclass, field
@@ -26,7 +25,7 @@ import yaml
 
 from assistant.agent import Outcome, ask
 from assistant.guardrails import unsupported_numbers
-from assistant.llm_client import LLMClient, load_config, make_client
+from assistant.llm_client import LLMClient, api_key, load_config, make_client
 from assistant.rag.embed import embed
 from assistant.tools import AssistantData, run_tool
 
@@ -243,12 +242,11 @@ def run(
 def main() -> int:
     """Run, write results/latest.json and latest.md, exit 1 under the pass mark."""
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    anthropic_key, voyage_key = (
-        os.environ.get("ANTHROPIC_API_KEY"),
-        os.environ.get("VOYAGE_API_KEY"),
-    )
+    anthropic_key, voyage_key = api_key("ANTHROPIC_API_KEY"), api_key("VOYAGE_API_KEY")
     if not anthropic_key or not voyage_key:
-        log.error("ANTHROPIC_API_KEY and VOYAGE_API_KEY must be set")
+        log.error(
+            "ANTHROPIC_API_KEY and VOYAGE_API_KEY must be set (env or .streamlit/secrets.toml)"
+        )
         return 2
     config = load_config()
     questions = yaml.safe_load(QUESTIONS.read_text(encoding="utf-8"))

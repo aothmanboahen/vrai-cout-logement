@@ -13,6 +13,7 @@ Adapters:
 """
 
 import json
+import os
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -24,6 +25,24 @@ CONFIG_PATH = Path(__file__).with_name("config.toml")
 def load_config(path: Path = CONFIG_PATH) -> dict[str, Any]:
     """The assistant's settings (model, embeddings, limits)."""
     return tomllib.loads(path.read_text(encoding="utf-8"))
+
+
+SECRETS_PATH = Path(__file__).resolve().parents[1] / ".streamlit" / "secrets.toml"
+
+
+def api_key(name: str, secrets_path: Path = SECRETS_PATH) -> str | None:
+    """An API key from the environment, else from the git-ignored .streamlit/secrets.toml.
+
+    The command-line tools (corpus build, evaluation) read the same file as the
+    app, so a key is written in one place and never in code or chat.
+    """
+    value = os.environ.get(name)
+    if value:
+        return value
+    if secrets_path.exists():
+        found = tomllib.loads(secrets_path.read_text(encoding="utf-8")).get(name)
+        return str(found) if found else None
+    return None
 
 
 @dataclass(frozen=True)

@@ -74,3 +74,15 @@ def test_daily_cap_resets_each_utc_day() -> None:
     assert not cap.take(day1)
     assert cap.take(datetime(2026, 12, 13, 0, 1, tzinfo=UTC))
     assert cap.used == 1
+
+
+def test_api_key_from_env_then_secrets_file(tmp_path, monkeypatch) -> None:
+    from assistant.llm_client import api_key
+
+    secrets = tmp_path / "secrets.toml"
+    secrets.write_text('VOYAGE_API_KEY = "from-file"', encoding="utf-8")
+    monkeypatch.delenv("VOYAGE_API_KEY", raising=False)
+    assert api_key("VOYAGE_API_KEY", secrets) == "from-file"
+    monkeypatch.setenv("VOYAGE_API_KEY", "from-env")
+    assert api_key("VOYAGE_API_KEY", secrets) == "from-env"
+    assert api_key("MISSING_KEY", tmp_path / "none.toml") is None

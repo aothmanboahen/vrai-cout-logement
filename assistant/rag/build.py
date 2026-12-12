@@ -11,7 +11,6 @@ date (`fetched_at_utc`, from the raw-data manifest), so answers cite both.
 
 import json
 import logging
-import os
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -21,7 +20,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import requests
 
-from assistant.llm_client import load_config
+from assistant.llm_client import api_key, load_config
 from assistant.rag.corpus import embedding_text, passages, read_corpus
 from assistant.rag.embed import embed
 from ingestion.config import DATA_DIR, MANIFEST_PATH, RAW_DIR
@@ -118,11 +117,11 @@ def published_files(out_dir: Path = OUT_DIR) -> tuple[Path, ...]:
 
 
 def main() -> None:
-    """Build from the newest monthly archive; the key comes from VOYAGE_API_KEY."""
+    """Build from the newest monthly archive; the key comes from VOYAGE_API_KEY (env or secrets)."""
     setup_logging()
-    key = os.environ.get("VOYAGE_API_KEY")
+    key = api_key("VOYAGE_API_KEY")
     if not key:
-        raise SystemExit("VOYAGE_API_KEY is not set")
+        raise SystemExit("VOYAGE_API_KEY is not set (env or .streamlit/secrets.toml)")
     build(latest_archive(), key)
 
 
