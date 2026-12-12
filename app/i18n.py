@@ -464,6 +464,77 @@ Every assumption and its source: `docs/assumptions.md` and `transform/dbt_projec
         "changed in kind, the gap partly reflects it.\n"
         "- Sales up to June 2026: at most two years after the opening.",
     },
+    # --- page 5: Mon conseiller logement (Phase 8) ---
+    "page_assistant": {"fr": "Mon conseiller logement", "en": "My housing adviser"},
+    "assistant_intro": {
+        "fr": "Posez une question sur où acheter, sur une commune ou sur les règles de "
+        "l'achat. Les réponses viennent des données de l'app et des pages officielles de "
+        "service-public.gouv.fr ; chaque chiffre est vérifié contre ces sources.",
+        "en": "Ask where to buy, about a commune, or about the rules of buying. Answers come "
+        "from the app's data and official service-public.gouv.fr pages; every number is "
+        "checked against these sources.",
+    },
+    "assistant_unavailable": {
+        "fr": "L'assistant n'est pas disponible pour le moment ({reason}).",
+        "en": "The assistant is not available right now ({reason}).",
+    },
+    "profile_title": {"fr": "Votre situation", "en": "Your situation"},
+    "profile_save": {"fr": "Enregistrer pour cette session", "en": "Save for this session"},
+    "profile_edit": {"fr": "Modifier", "en": "Edit"},
+    "profile_summary": {
+        "fr": "Votre situation : {salary} net par mois, {surface} m², trajet maximum "
+        "{minutes} min (gardée pour cette session seulement)",
+        "en": "Your situation: {salary} net a month, {surface} m², max commute {minutes} min "
+        "(kept for this session only)",
+    },
+    "ask_placeholder": {
+        "fr": "Ex. : où acheter près de La Défense ? Bussy ou Fontainebleau ? Qu'est-ce que le "
+        "PTZ ?",
+        "en": "E.g.: where to buy near La Défense? Bussy or Fontainebleau? What is the PTZ?",
+    },
+    "assistant_working": {"fr": "Recherche dans les données…", "en": "Looking in the data…"},
+    "cap_session": {
+        "fr": "Limite de questions atteinte pour cette session.",
+        "en": "Question limit reached for this session.",
+    },
+    "cap_day": {
+        "fr": "Limite de questions atteinte pour aujourd'hui, revenez demain.",
+        "en": "Today's question limit is reached; come back tomorrow.",
+    },
+    "opt_total": {"fr": "Vrai coût sur 10 ans", "en": "True 10-year cost"},
+    "opt_commute": {"fr": "Trajet (aller)", "en": "Commute (one way)"},
+    "opt_range": {"fr": "Prix estimé (fourchette)", "en": "Estimated price (range)"},
+    "opt_breakdown": {
+        "fr": "Achat {purchase} · frais {buying} · passe Navigo {transit} · énergie {energy} · "
+        "rénovation {reno_low} à {reno_high}",
+        "en": "Purchase {purchase} · buying costs {buying} · Navigo pass {transit} · energy "
+        "{energy} · renovation {reno_low} to {reno_high}",
+    },
+    "opt_energy": {
+        "fr": "Logements F/G estimés : {fg} % · consommation attendue {kwh} kWh/m²/an",
+        "en": "Estimated F/G homes: {fg}% · expected use {kwh} kWh/m²/year",
+    },
+    "risk_flood": {"fr": "Zone inondable", "en": "Flood zone"},
+    "risk_flood_high": {"fr": "Crue fréquente", "en": "Frequent flooding"},
+    "risk_clay": {"fr": "Argiles (retrait-gonflement)", "en": "Clay (shrink-swell)"},
+    "risk_none": {"fr": "aucun risque signalé", "en": "no risk flagged"},
+    "what_to_check": {"fr": "À vérifier avant d'acheter", "en": "What to check before buying"},
+    "sources_title": {"fr": "Sources", "en": "Sources"},
+    "citations_title": {"fr": "Sources officielles", "en": "Official sources"},
+    "cited_dates": {
+        "fr": "page mise à jour le {updated}, consultée le {fetched}",
+        "en": "page updated {updated}, fetched {fetched}",
+    },
+    "raw_intro": {
+        "fr": "Je n'ai pas pu rédiger une réponse vérifiée. Voici les résultats bruts des "
+        "outils, tels quels.",
+        "en": "I couldn't write a checked answer. Here are the tools' raw results, as they are.",
+    },
+    "raw_title": {"fr": "Résultats bruts", "en": "Raw results"},
+    "answer_meta": {
+        "fr": "{seconds} s · {tools} appel(s) d'outil",
+        "en": "{seconds} s · {tools} tool call(s)",
+    },
 }
 
 

@@ -1,7 +1,8 @@
 """Streamlit entry point: `make app` (= uv run streamlit run app/main.py).
 
-Four pages, FR/EN toggle in the sidebar, data from the latest export Release
-(app/data.py), including the price model (page 3) and the Line 14 study (page 4).
+Five pages, FR/EN toggle in the sidebar, data from the latest export Release
+(app/data.py), including the price model (page 3), the Line 14 study (page 4)
+and the rules passages of the assistant (page 5).
 """
 
 import sys
@@ -14,7 +15,7 @@ import streamlit as st  # noqa: E402
 
 from app.data import load_tables  # noqa: E402
 from app.i18n import LANGUAGES, t  # noqa: E402
-from app.views import estimate, market, metro, where_to_buy  # noqa: E402
+from app.views import assistant, estimate, market, metro, where_to_buy  # noqa: E402
 
 st.set_page_config(page_title="Le vrai coût d'un logement", page_icon="🏠", layout="wide")
 
@@ -45,6 +46,7 @@ pages = [
     st.Page(lambda: market.render(tables), title=t("page_market"), url_path="marche"),
     st.Page(estimate.render, title=t("page_estimate"), url_path="estimer"),
     st.Page(metro.render, title=t("page_metro"), url_path="metro"),
+    st.Page(assistant.render, title=t("page_assistant"), url_path="conseiller"),
 ]
 st.navigation(pages).run()
 

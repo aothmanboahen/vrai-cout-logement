@@ -31,6 +31,7 @@ TABLES = (
     "mart_energy_benchmark",
 )
 CACHE_SECONDS = 6 * 3600  # a new Release appears at most twice a year
+RULES_FILE = "rules_passages.parquet"  # assistant.rag.build.PASSAGES_FILE
 
 
 def latest_release(releases: list[dict[str, Any]]) -> dict[str, Any]:
@@ -115,6 +116,20 @@ def load_price_model() -> tuple[dict[str, lgb.Booster], pd.DataFrame, dict[str, 
     inputs = pd.read_parquet(io.BytesIO(read(COMMUNES_FILE)))
     meta = json.loads(read(META_FILE))
     return models, inputs, meta
+
+
+@st.cache_resource(ttl=CACHE_SECONDS, show_spinner=False)
+def load_rules_passages() -> pd.DataFrame:
+    """Page 5's official passages with their embeddings (rules_passages.parquet, D95-D98).
+
+    From the same Release (or VCL_APP_DATA_DIR) as the tables. Raises if the file
+    is missing, so page 5 can say the assistant is not available yet.
+    """
+    local = os.environ.get("VCL_APP_DATA_DIR")
+    if local:
+        return pd.read_parquet(Path(local) / RULES_FILE)
+    _, assets = release_assets()
+    return pd.read_parquet(io.BytesIO(fetch(assets[RULES_FILE]).content))
 
 
 @st.cache_data(ttl=CACHE_SECONDS, show_spinner=False)
