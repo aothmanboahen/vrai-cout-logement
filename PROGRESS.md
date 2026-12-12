@@ -4,13 +4,20 @@ Read at the start of every working session (working rule 2).
 
 ## Current phase
 
-**Phase 10 — Packaging** · started 2026-12-12 · status: **done, awaiting the user's review** (D92: Phase 10 before Phase 8)
+**Phase 8 — v1.1 AI assistant "Mon conseiller logement"** · started 2026-12-12 · status: **in progress** (the last phase, D89, D92)
 
-Phase 0 to Phase 9: done (Phase 9: the study step was rerun in a new clone at the user's request, then the user sent the Phase 10 brief, 2026-12-12). Phase 10: done, to review.
+Phase 0 to Phase 10 done, except Phase 8 (Phase 10 delivered 2026-12-12; the user sent the Phase 8 brief right after).
 
-**Next: Phase 8, the last phase** (D89, D92), after the user accepts Phase 10.
+### Phase 8 progress
 
-### Phase 10 results
+- Decisions taken with the user before any code (D95-D99): RAG on service-public.gouv.fr only; Voyage AI embeddings; Claude Opus 5.5 by default; evaluation in CI on assistant changes.
+- No API key on this machine yet: the user must create an Anthropic key and a Voyage AI key (Streamlit secrets, GitHub secrets for the eval).
+
+### Phase 8 brief (user, 2026-12-12)
+
+Chat panel; profile (salary, deposit, workplace hub, size, max commute) asked once, editable, session only. Model-agnostic llm_client.py (provider and model in config). Tool-calling loop with exactly 4 tools: find_options, compare_communes, estimate_price, explain_rules. Tools run read-only on the Parquet marts; no free SQL. Output must fill a Pydantic JSON schema for a comparison card (3 options: cost breakdown, commute, energy class + source, risk flags, price range; "what to check before buying"; sources). Retry once on validation failure, then show raw tool results. explain_rules = RAG over 15-30 official pages (service-public.fr, ANIL, ANAH) stored with fetch date; embeddings in DuckDB vector search; monthly refresh; answer only from retrieved passages, with citation and date. Guardrails: post-check that every number in the answer appears in a tool output; fixed "information, not financial advice" notice; "I don't know" when tools return nothing; prompt-injection: retrieved text is data; API key in Streamlit secrets; daily cap. Evaluation: 30 test questions (15 comparisons, 10 rules, 5 traps) with expected outcomes, run in CI; report pass rate, cost and latency in README. **Done when:** >= 27/30 pass; every number traces to a tool call; v1.1 live.
+
+### Phase 10 results (Phase 10: Packaging, 2026-12-12, done, awaiting review)
 
 - **Finding 1, true cost** (`notebooks/02_true_cost.ipynb`, D94): workplace fixed at Châtelet, flats, communes with their own median only. 13,118 pairs of communes within 5% in price: median gap 17 min one way, 26% are 30+ min apart. Example: Bussy-Saint-Georges vs Fontainebleau, 53 m² flat €230,400 vs €231,400 (+0.5%), 46 vs 84 min (+2,850 h over 10 years), F/G share 0.4% vs 17.4%, energy + renovation +€11,106.
 - **Findings 2 and 3** reuse existing results: EDA notebook (flat median +0.9% vs fixed-mix -8.6%, 2021Q3-2026Q2; every département below its peak, -3.1% to -19.1%; sales -52% to 2024Q1) and the Line 14 study.
@@ -228,6 +235,11 @@ Staging (DVF, Filosofi, COG, housing, DPE, BDNB, Géorisques); `int_sales__resid
 | D92 | 2026-12-12 | **Phase 10 (packaging) runs before Phase 8; Phase 8 stays the last phase** (user) | The user sent the Phase 10 brief after Phase 9. Same principle as D89: numbers unchanged, order changed. |
 | D93 | 2026-12-12 | Page 1 GIFs **recorded with headless Edge driven over the DevTools protocol** by a throwaway script (not committed), 800 px and 128 colours to stay under the repo's 1 MB file limit | No new dependency (`websockets` and Pillow are already in the environment through the stack); the pre-commit large-file hook stays in force. A real wheel event scrolls the page; setting `scrollTop` from JavaScript did not show in headless screenshots. |
 | D94 | 2026-12-12 | Headline finding 1 compares **communes with their own price median only**, workplace fixed at Châtelet; the README quotes the region-wide pair statistic next to one illustrative pair | 1,224 rows fall back to the département median, so many communes share an identical price and would make fake look-alikes. One pair alone would be cherry-picking; the statistic over all 13,118 same-price pairs shows it is typical. |
+| D95 | 2026-12-12 | RAG corpus = **service-public.gouv.fr only**, from the official open-data XML (`vosdroits-latest.zip`, Licence Ouverte); ANIL and ANAH only as links (user) | Checked 2026-12-12: service-public.fr now redirects to service-public.gouv.fr, content under Licence Ouverte / Etalab 2.0. ANIL's legal notice forbids any reproduction without written permission ("Toute reproduction et rediffusion ... autorisation préalable, écrite et expresse de l'ANIL"). ANAH's notice states both Etalab 2.0 and a prior-authorisation clause. The passages are published in the Release and quoted, so only a clear open licence fits. |
+| D96 | 2026-12-12 | Embeddings from **Voyage AI `voyage-4`** over REST with `requests` (no new package), key `VOYAGE_API_KEY` (user) | Anthropic has no embeddings endpoint. Checked 2026-12-12: `POST https://api.voyageai.com/v1/embeddings`, Bearer auth, `input_type` query/document, recommended for multilingual retrieval, $0.06 per million tokens, first 200 M tokens free. A local model would add onnxruntime and a large download on Streamlit Cloud. |
+| D97 | 2026-12-12 | Default LLM **Claude Opus 5.5** (`claude-opus-5-5`) through the official `anthropic` SDK; provider and model in config; **own tool loop** on the Messages API; `pydantic` for the card schema (user) | The brief asks for a model-agnostic client and a loop the app controls (exactly 4 tools, number post-check, one retry), so no hosted agent service. New dependencies: `anthropic`, `pydantic` (named in the brief, approved with the model choice). |
+| D98 | 2026-12-12 | Vector search = **exact cosine similarity in DuckDB core** (`array_cosine_similarity` on FLOAT[1024]), no `vss` extension | Checked on DuckDB 2.0.1. A few hundred passages: an exact scan is instant, needs no extension download at runtime and no experimental index persistence. |
+| D99 | 2026-12-12 | The 30-question **evaluation runs in CI when assistant code or prompts change**, on a manual trigger and monthly after the refresh; offline tests with a scripted fake LLM run on every push (user) | Real calls cost money and need the API keys as GitHub secrets; README-only pushes don't need them. |
 | D21 | 2026-12-01 | Live URL checks are pytest tests marked `network`, excluded from `make test` | `make test` must stay offline and deterministic (CI); `uv run pytest -m network` re-checks sources on demand. |
 
 ## Open questions

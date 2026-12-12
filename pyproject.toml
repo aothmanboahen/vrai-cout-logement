@@ -6,6 +6,7 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "anthropic==2.20.0",
     "dagster==1.13.31",
     "dagster-dbt==0.29.31",
     "dbt-core==1.12.7",
@@ -16,6 +17,7 @@ dependencies = [
     "pandas==3.1.2",
     "plotly==7.2.0",
     "pyarrow==26.0.1",
+    "pydantic==2.14.4",
     "pydeck==0.9.3",
     "r5py==1.1.7",
     "requests==2.34.2",
@@ -31,12 +33,14 @@ dependencies = [
 #   uv export --only-group app --no-hashes --no-emit-project -o app/requirements.txt
 # shapely and pyyaml come with geopandas / dbt; listed because the app imports them.
 app = [
+    "anthropic==2.20.0",
     "duckdb==2.0.1",
     "geopandas==1.2.0",
     "lightgbm==4.7.0",
     "pandas==3.1.2",
     "plotly==7.2.0",
     "pyarrow==26.0.1",
+    "pydantic==2.14.4",
     "pyyaml==6.0.4",
     "requests==2.34.2",
     "scikit-learn==1.9.1",
