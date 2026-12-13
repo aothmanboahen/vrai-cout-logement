@@ -144,9 +144,9 @@ Staging (DVF, Filosofi, COG, housing, DPE, BDNB, Géorisques); `int_sales__resid
 
 | Date | Milestone |
 |---|---|
-| 2027-01-15 | Checkpoint: if Phase 2 is not done, Phase 7 shrinks to a short notebook; launch date holds |
-| 2027-02-26 | Public launch |
-| 2027-03-12 | AI advisor v1.1 |
+| 2026-12-02 | Checkpoint met: Phase 2 done (planned for 2027-01-15), so Phase 7 kept its full scope |
+| 2026-12-06 | Public launch: the app is live on Streamlit Community Cloud (planned for 2027-02-26) |
+| 2026-12-12 | AI advisor v1.1 built and tested offline (planned for 2027-03-12); activation waits for the API keys (D104) |
 
 ## Decisions
 
@@ -256,6 +256,7 @@ Staging (DVF, Filosofi, COG, housing, DPE, BDNB, Géorisques); `int_sales__resid
 | D102 | 2026-12-12 | The daily cap is an **in-memory counter per app process** (UTC day), plus a per-session cap | Streamlit Community Cloud gives no shared storage; the counter restarts with the app, which is acceptable for a spending guard. Values in `assistant/config.toml`. |
 | D103 | 2026-12-12 | The evaluation **re-checks the numbers of every accepted answer independently** and reports the count (must be 0) | "Every number traces to a tool call" is a done-when criterion: measured, not assumed from the design. |
 | D104 | 2026-12-12 | **The assistant is pushed but not activated: no API keys, no paid calls** (user). Everything that needs a key is optional: the smoke test accepts a Release without the passages, the Dagster corpus step skips without VOYAGE_API_KEY, the evaluation and the monthly corpus job skip without their secrets | A portfolio project: the user does not want to pay for API calls now. CI must stay green and the next full refresh must not fail on a missing key. To activate: keys in `.streamlit/secrets.toml`, Streamlit secrets and GitHub secrets, then `make rules`, publish, `make eval`. |
+| D105 | 2026-12-14 | **Key dates set to what happened, all in December 2026** (user): launch = the day the app went live (2026-12-06); the January checkpoint and the March v1.1 date are replaced by the dates they were met | The app has been public since 6 December; a launch "planned for February 2027" no longer described the project. |
 | D21 | 2026-12-01 | Live URL checks are pytest tests marked `network`, excluded from `make test` | `make test` must stay offline and deterministic (CI); `uv run pytest -m network` re-checks sources on demand. |
 
 ## Open questions

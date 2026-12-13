@@ -14,7 +14,7 @@
 
 🇬🇧 [Read in English](README.md)
 
-> **Statut :** l'app est en ligne ; lancement public prévu le 26 février 2027. L'avancement et chaque choix de conception sont consignés dans [PROGRESS.md](PROGRESS.md) (en anglais).
+> **Statut :** l'app est en ligne depuis le 6 décembre 2026. L'avancement et chaque choix de conception sont consignés dans [PROGRESS.md](PROGRESS.md) (en anglais).
 
 ## La question, et trois constats
 

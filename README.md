@@ -14,7 +14,7 @@
 
 🇫🇷 [Lire en français](README.fr.md)
 
-> **Status:** the app is live; public launch planned for 26 February 2027. Progress and every design decision are logged in [PROGRESS.md](PROGRESS.md).
+> **Status:** the app has been live since 6 December 2026. Progress and every design decision are logged in [PROGRESS.md](PROGRESS.md).
 
 ## The question, and three findings
 
