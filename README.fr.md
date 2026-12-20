@@ -58,7 +58,7 @@ C'est là qu'est passé l'essentiel du travail. Les données publiques ont des d
 
 **Le piège du prix répété.** Dans DVF, chaque ligne d'une vente répète le prix *total* de la vente. 63 % des ventes s'étalent sur plusieurs lignes (un appartement avec sa cave et sa place de parking, par exemple). En additionnant les lignes, les ventes des données totalisent 4 519 Md€ sur cinq ans. Le vrai total est de 411 Md€, onze fois moins. Ici, chaque prix est pris une seule fois par transaction ([analyse](transform/analyses/repeated_price_trap.sql)).
 
-**Tests.** 122 tests dbt (clés, plages de valeurs, valeurs admises, rapprochements entre modèles) et 459 tests Python tournent en CI à chaque push, sur un vrai échantillon du pipeline. Avant toute publication d'une Release, un test de fumée charge chaque fichier et vérifie un nombre minimal de lignes.
+**Tests.** 122 tests dbt (clés, plages de valeurs, valeurs admises, rapprochements entre modèles) et 539 tests Python tournent en CI à chaque push, sur un vrai échantillon du pipeline. Avant toute publication d'une Release, un test de fumée charge chaque fichier et vérifie un nombre minimal de lignes.
 
 **Temps de trajet vérifiés à la main.** 10 trajets comparés au calculateur d'Île-de-France Mobilités : 8 sur 10 à moins de 5 minutes près, écart moyen de 5,4 minutes. La vitesse de marche (4,6 km/h) vient d'une étude publiée, pas d'un réglage ([commute/README.md](commute/README.md), en anglais).
 
@@ -108,7 +108,7 @@ L'étude ne trouve donc pas d'effet de l'ouverture qu'elle puisse démontrer. El
 - **Des garde-fous dans le code, pas seulement dans le prompt :** chaque nombre d'une réponse doit figurer dans un résultat d'outil de la même question (formats français et anglais), sinon le modèle a un seul nouvel essai, puis l'utilisateur voit les résultats bruts des outils ; un avertissement fixe « information, pas un conseil financier » ; « je ne sais pas » quand les outils ne renvoient rien ; le texte récupéré est traité comme des données ; clés dans les secrets Streamlit ; plafond quotidien.
 - **Évaluation prête :** 30 questions avec les résultats attendus (15 comparaisons, 10 règles, 5 pièges, dont une instruction cachée dans un passage récupéré), lancée en CI avec coût et latence.
 
-Il est désactivé : le faire tourner demande des clés d'API payantes (Claude, Voyage AI), et aucune n'est configurée. Sans elles, la page 5 l'indique, et l'évaluation comme la mise à jour mensuelle du corpus sont sautées. Il n'y a donc **pas encore de taux de réussite, de coût ni de latence mesurés**. Le code, les 536 tests hors ligne (avec un modèle simulé) et la conception sont dans [`assistant/`](assistant/).
+Il est désactivé : le faire tourner demande des clés d'API payantes (Claude, Voyage AI), et aucune n'est configurée. Sans elles, la page 5 l'indique, et l'évaluation comme la mise à jour mensuelle du corpus sont sautées. Il n'y a donc **pas encore de taux de réussite, de coût ni de latence mesurés**. Le code, ses 47 tests hors ligne (avec un modèle simulé) et la conception sont dans [`assistant/`](assistant/).
 
 ## Hypothèses et limites
 

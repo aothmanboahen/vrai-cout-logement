@@ -58,7 +58,7 @@ Most of the work went here. Public data is messy in ways you only see once you s
 
 **The repeated-price trap.** In DVF, every row of a sale repeats the *full* sale price. 63% of sales span several rows (a flat with its cellar and parking space, say). Sum the rows and the sales in the data add up to €4,519 bn over five years. The real total is €411 bn, eleven times less. Every price here is taken once per transaction ([analysis](transform/analyses/repeated_price_trap.sql)).
 
-**Tests.** 122 dbt tests (keys, ranges, accepted values, reconciliations between models) and 459 Python tests run in CI on every push, on a real sample of the pipeline. Before any Release is published, a smoke test loads every file and checks minimum row counts.
+**Tests.** 122 dbt tests (keys, ranges, accepted values, reconciliations between models) and 539 Python tests run in CI on every push, on a real sample of the pipeline. Before any Release is published, a smoke test loads every file and checks minimum row counts.
 
 **Commute times checked by hand.** 10 journeys compared with the Île-de-France Mobilités planner: 8 of 10 within 5 minutes, mean gap 5.4 minutes. The walking speed (4.6 km/h) comes from a published study, not from tuning ([commute/README.md](commute/README.md)).
 
@@ -108,7 +108,7 @@ So there's no opening effect the study can demonstrate. It measures the opening 
 - **Guardrails in code, not only in the prompt:** every number in an answer must appear in a tool result of that question (French and English formats), or the model gets one retry and then the user sees the raw tool results; a fixed "information, not financial advice" notice; "I don't know" when the tools return nothing; retrieved text treated as data; keys in Streamlit secrets; a daily cap.
 - **Evaluation ready:** 30 questions with expected outcomes (15 comparisons, 10 rules, 5 traps, one of them a planted instruction inside a retrieved passage), run in CI with cost and latency.
 
-It is switched off: running it needs paid API keys (Claude, Voyage AI), and none are configured. Without them page 5 says so, and the evaluation and the monthly corpus job skip. So there is **no measured pass rate, cost or latency yet**. The code, the 536 offline tests (with a scripted model) and the design are in [`assistant/`](assistant/).
+It is switched off: running it needs paid API keys (Claude, Voyage AI), and none are configured. Without them page 5 says so, and the evaluation and the monthly corpus job skip. So there is **no measured pass rate, cost or latency yet**. The code, its 47 offline tests (with a scripted model) and the design are in [`assistant/`](assistant/).
 
 ## Assumptions and limits
 
