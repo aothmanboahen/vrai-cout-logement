@@ -228,3 +228,46 @@ def test_release_without_the_assistant_corpus_passes(export: Path) -> None:
     (export / RULES_FILE).unlink()
     (export / RULES_META_FILE).unlink()
     assert run(export) == []  # optional until the assistant is activated (D104)
+
+
+# --- The app downloads without the GitHub API (D106) ----------------------------
+
+
+def test_latest_tag_is_read_from_the_redirect() -> None:
+    from app.data import tag_from_location
+
+    base = "https://github.com/aothmanboahen/vrai-cout-logement/releases/tag/"
+    assert tag_from_location(base + "export-dvf-2026-10-20") == "export-dvf-2026-10-20"
+    with pytest.raises(LookupError):  # a backup Release marked Latest by mistake
+        tag_from_location(base + "data-insee-2026-12")
+    with pytest.raises(LookupError):  # no Release at all: no redirect
+        tag_from_location("")
+
+
+def test_app_loaders_never_call_the_api(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app import data
+
+    monkeypatch.delenv("VCL_APP_DATA_DIR", raising=False)
+    urls: list[str] = []
+
+    class _Redirect:
+        headers = {"Location": f"{data.RELEASES_PAGE}/tag/export-dvf-2026-10-20"}
+
+    def fake_get(url: str, **_: object) -> object:
+        urls.append(url)
+        if url.endswith("/releases/latest"):
+            return _Redirect()
+        raise RuntimeError("stop after the first download")
+
+    monkeypatch.setattr(data.requests, "get", fake_get)
+    for loader in (data.load_tables, data.load_price_model, data.load_study):
+        with pytest.raises(RuntimeError):
+            loader.__wrapped__()
+    assert urls and not [u for u in urls if "api.github.com" in u]
+    assert any("/releases/download/export-dvf-2026-10-20/" in u for u in urls)
+
+
+def test_refresh_marks_each_export_as_latest() -> None:
+    workflow = (ROOT / ".github" / "workflows" / "refresh.yml").read_text(encoding="utf-8")
+    assert 'gh release create "$TAG" data/export/* --latest' in workflow
+    assert 'gh release edit "$TAG" --latest' in workflow

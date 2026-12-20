@@ -24,7 +24,7 @@ from pathlib import Path
 import lightgbm as lgb
 import pandas as pd
 
-from app.data import RULES_FILE, fetch, release_assets
+from app.data import RULES_FILE, fetch, latest_tag, release_assets
 from ml.train import META_FILE, MODEL_FILES
 from study.line14 import RESULTS_FILE as STUDY_FILE
 
@@ -185,6 +185,11 @@ def main(argv: list[str] | None = None) -> int:
     else:
         source, assets = release_assets()
         names = list(assets)
+        # The app reads the Release marked Latest (D106): it must be the newest export
+        marked = latest_tag()
+        if marked != source:
+            log.error("FAIL Release marked Latest: %s, newest export: %s", marked, source)
+            return 1
 
         def read(name: str) -> bytes:
             return fetch(assets[name]).content

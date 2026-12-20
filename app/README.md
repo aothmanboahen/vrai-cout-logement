@@ -18,7 +18,7 @@ Open http://localhost:8501 (add `?lang=en` for English).
 
 ## How it works
 
-- **Data**: only the aggregated Parquet files of the newest `export-dvf-*` Release (`data.py`), cached for 6 hours with `st.cache_data`. The app never reads the warehouse, so it shows exactly what anyone can download (D58).
+- **Data**: only the aggregated Parquet files of the Release marked Latest, always the newest `export-dvf-*` (`data.py`), downloaded through github.com links, not the rate-limited GitHub API (D106), cached for 6 hours with `st.cache_data`. The app never reads the warehouse, so it shows exactly what anyone can download (D58).
 - **Costs** (`costs.py`): dbt's `mart_true_cost` is computed for one reference home, the nearest hub and one salary. The app redoes the same arithmetic for the user's choices from the published per-m² ingredients. Assumptions are read from `transform/dbt_project.yml`, and `tests/test_app.py` checks that the app reproduces `mart_true_cost` exactly on dbt's defaults.
 - **Not in the cost**: loan interest (the rate only sets how much one can borrow) and climate risk (flags only, never a euro figure). Commute time is shown in hours, never in euros.
 - **Strings** (`i18n.py`): every visible text in both languages; a test checks they have the same keys and placeholders.

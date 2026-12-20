@@ -162,8 +162,10 @@ jobs:
         run: |
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" data/export/* --clobber
+            gh release edit "$TAG" --latest
           else
-            gh release create "$TAG" data/export/* \
+            # --latest: the app downloads from the Release marked Latest (D106)
+            gh release create "$TAG" data/export/* --latest \
               --title "Data: aggregates for the DVF delivery of $DELIVERY" \
               --notes "Aggregated tables per area (Parquet) built from the Geo-DVF delivery of $DELIVERY and the other open datasets listed in docs/sources.md. Individual sales are not included (DVF licence). See manifest.json for row counts and attributions."
           fi
